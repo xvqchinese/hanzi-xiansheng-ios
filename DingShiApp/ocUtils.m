@@ -223,11 +223,17 @@ extern const char * gSkAry[];
     CGContextRef ctx = UIGraphicsGetCurrentContext();
 
     // 已写笔画索引
+    // 支持「一笔多轮廓」：串元素写成 13+5 表示这一笔同时画轮廓 13 与 5
     NSMutableArray *doneIdx = [NSMutableArray array];
     for (CFIndex i = 0; i <= flashIndex && skAry != nil && i < (CFIndex)[skAry count]; i++)
     {
-        NSInteger idx = [skAry[i] integerValue] - 1;
-        if (idx >= 0) [doneIdx addObject:@(idx)];
+        NSString *spec = [[skAry objectAtIndex:i] description];
+        for (NSString *part in [spec componentsSeparatedByString:@"+"])
+        {
+            if (part.length == 0) continue;
+            NSInteger idx = [part integerValue] - 1;
+            if (idx >= 0 && ![doneIdx containsObject:@(idx)]) [doneIdx addObject:@(idx)];
+        }
     }
 
     // 全部轮廓：白色细线
