@@ -23,6 +23,8 @@ static const char * sSkLettersBlob = "丶:d|灬:dddd|氵:ddh|湉:ddhddsphsszh|�
 
 @implementation ocUtils
 
+static NSInteger gLastWordPathCount = 0;
+
 + (NSDictionary *)skLetterMap
 {
     static NSDictionary *map = nil;
@@ -259,6 +261,7 @@ extern const char * gSkAry[];
         CGPathRelease((__bridge CGPathRef)[pathAry objectAtIndex:i]);
     }
 
+    gLastWordPathCount = (NSInteger)[pathAry count];
     imageView.image = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
 
@@ -267,6 +270,11 @@ extern const char * gSkAry[];
     CFRelease(font);
 }
 
+
++(NSInteger) lastWordPathCount
+{
+    return gLastWordPathCount;
+}
 
 +(NSString *)URLDecodedString:(NSString *)str
 {

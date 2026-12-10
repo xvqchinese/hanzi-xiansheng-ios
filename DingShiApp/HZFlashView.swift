@@ -80,8 +80,8 @@ class HZFlashView: UIView
         dbgLabel = UILabel()
         dbgLabel.font = UIFont.systemFont(ofSize: 11)
         dbgLabel.textColor = UIColor.red
-        dbgLabel.numberOfLines = 2
-        dbgLabel.frame = CGRect(x: 24, y: 92, width: r.size.width - 48, height: 30)
+        dbgLabel.numberOfLines = 4
+        dbgLabel.frame = CGRect(x: 24, y: 92, width: r.size.width - 48, height: 56)
         dbgLabel.text = "调试：等待笔画"
         self.addSubview(dbgLabel)
         
@@ -157,14 +157,21 @@ class HZFlashView: UIView
             let m2: [String: String] = ["1": "hengx", "2": "shuq", "3": "piev", "4": "dianv", "5": "naq", "6": "zhex", "H": "hengx", "S": "shuq", "P": "piev", "D": "dianv", "N": "naq", "Z": "zhex"]
             tune = m2[String(sk.prefix(1))]
         }
+        let lettersAll = ocUtils.skLetters(for: self.currentWord ?? "")
+        let letterCnt = lettersAll?.count ?? 0
+        let curL: String = (lettersAll != nil && self.currentSKIndex < letterCnt) ? String(Array(lettersAll!)[self.currentSKIndex]).lowercased() : "-"
+        let contourCnt = ocUtils.lastWordPathCount()
+        let curNum = ary[self.currentSKIndex]
+        let head = "\(self.currentWord ?? "") 第\(self.currentSKIndex + 1)/\(ary.count)笔 取#\(curNum)"
+        let line2 = "字母\(letterCnt) 第\(self.currentSKIndex + 1)位=\(curL) 轮廓\(contourCnt)"
         if let py = tune
         {
             let rep = playWavReport(py)
-            dbgLabel.text = "\(self.currentWord ?? "") 第\(self.currentSKIndex + 1)笔 \(sk) → \(rep)"
+            dbgLabel.text = head + " →\(rep)\n" + line2
         }
         else
         {
-            dbgLabel.text = "第\(self.currentSKIndex + 1)笔 \(sk) 无读音码"
+            dbgLabel.text = head + " 无读音码\n" + line2
         }
         self.currentSKIndex += 1
         if (self.currentSKIndex >= ary.count) { self.currentSKIndex = 0 }
