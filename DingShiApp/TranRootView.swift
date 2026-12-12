@@ -221,10 +221,29 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
             }
         }
         if trListening { stopTrVoice(); return }
-        AVAudioSession.sharedInstance().requestRecordPermission { ok in
+        // 先要「语音识别」权限，再要麦克风权限；两关都过了才起识别。
+        // 原来缺这一步：权限还没授予时 recognitionTask 会直接报错，界面只显示「没听清」，看着就是语音失灵。
+        SFSpeechRecognizer.requestAuthorization { st in
             DispatchQueue.main.async {
-                if !ok { self.trTipShow("未授权麦克风，请到 设置→汉字先生 打开"); return }
-                self.startTrVoice()
+                switch st {
+                case .authorized:
+                    break
+                case .notDetermined:
+                    self.trTipShow("语音识别权限未决定，请重试并允许")
+                    return
+                case .denied, .restricted:
+                    self.trTipShow("未授权语音识别，请到 设置→汉字先生 打开")
+                    return
+                @unknown default:
+                    self.trTipShow("语音识别暂不可用")
+                    return
+                }
+                AVAudioSession.sharedInstance().requestRecordPermission { ok in
+                    DispatchQueue.main.async {
+                        if !ok { self.trTipShow("未授权麦克风，请到 设置→汉字先生 打开"); return }
+                        self.startTrVoice()
+                    }
+                }
             }
         }
     }
@@ -309,7 +328,7 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
             if self.trListening { self.stopTrVoice() }
         }
     }
