@@ -1,5 +1,5 @@
 {
- "version": "20261111",
+ "version": "20261212",
  "items": {
   "py": {
    "md5": "8bcfeccaf49d06a4b17a810582277bbe",
@@ -8,8 +8,8 @@
    "huawei": ""
   },
   "sk": {
-   "md5": "53d2f0ce1bd17b92632736764db358dc",
-   "size": 1324970,
+   "md5": "91eebb4d032916ffe9f0fbdacf68a41b",
+   "size": 2138446,
    "url": "https://raw.githubusercontent.com/xvqchinese/hanzi-xiansheng-ios/main/dict/sk.data",
    "huawei": ""
   },
