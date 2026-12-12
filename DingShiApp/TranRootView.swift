@@ -211,6 +211,14 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
     var trListening: Bool = false
     var trTip: UILabel?
 
+    // 录音浮层：麦克风 + 剩余秒数 + 「说完了」按钮
+    var trPanel: UIView?
+    var trPanelState: UILabel?
+    var trPanelEcho: UILabel?
+    var trCountdown: Timer?
+    var trRemain: Int = 0
+    let trMaxSeconds: Int = 10
+
     @objc func onMicrophone()
     {
         let idx = prefs.integer(forKey: "tranLang")
@@ -265,6 +273,99 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
         self.trTip = lab
     }
 
+    // MARK: - 录音浮层（替回原来百度面板那套「还剩多久 / 说完了」）
+
+    func trPanelShow()
+    {
+        trPanelHide()
+        let w: CGFloat = 230
+        let h: CGFloat = 132
+        let box = UIView(frame: CGRect(x: (self.view.bounds.width - w) / 2,
+                                       y: self.view.bounds.height - h - 150,
+                                       width: w, height: h))
+        box.backgroundColor = UIColor(white: 0.12, alpha: 0.94)
+        box.layer.cornerRadius = 14
+        box.clipsToBounds = true
+
+        let mic = UILabel(frame: CGRect(x: 0, y: 8, width: w, height: 34))
+        mic.text = "🎤"
+        mic.font = UIFont.systemFont(ofSize: 26)
+        mic.textAlignment = .center
+        box.addSubview(mic)
+
+        let state = UILabel(frame: CGRect(x: 0, y: 42, width: w, height: 22))
+        state.text = "正在听… 剩 \(trMaxSeconds) 秒"
+        state.font = UIFont.systemFont(ofSize: 14)
+        state.textColor = .white
+        state.textAlignment = .center
+        box.addSubview(state)
+        trPanelState = state
+
+        let echo = UILabel(frame: CGRect(x: 8, y: 64, width: w - 16, height: 22))
+        echo.text = ""
+        echo.font = UIFont.systemFont(ofSize: 13)
+        echo.textColor = UIColor(white: 0.85, alpha: 1)
+        echo.textAlignment = .center
+        echo.lineBreakMode = .byTruncatingTail
+        box.addSubview(echo)
+        trPanelEcho = echo
+
+        let done = UIButton(type: .system)
+        done.frame = CGRect(x: (w - 96) / 2, y: 92, width: 96, height: 30)
+        done.setTitle("说完了", for: .normal)
+        done.setTitleColor(.white, for: .normal)
+        done.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
+        done.backgroundColor = UIColor(red: 0.12, green: 0.42, blue: 0.27, alpha: 1)
+        done.layer.cornerRadius = 15
+        done.addTarget(self, action: Selector("trFinishTap"), for: .touchUpInside)
+        box.addSubview(done)
+
+        self.view.addSubview(box)
+        self.trPanel = box
+    }
+
+    func trPanelHide()
+    {
+        trCountdown?.invalidate()
+        trCountdown = nil
+        trPanel?.removeFromSuperview()
+        trPanel = nil
+        trPanelState = nil
+        trPanelEcho = nil
+    }
+
+    func trStartCountdown()
+    {
+        trRemain = trMaxSeconds
+        trCountdown?.invalidate()
+        trCountdown = Timer.scheduledTimer(timeInterval: 1.0, target: self,
+                                           selector: Selector("trTick"), userInfo: nil, repeats: true)
+    }
+
+    @objc func trTick()
+    {
+        trRemain -= 1
+        if trRemain <= 0 {
+            trPanelState?.text = "时间到"
+            trFinishTap()
+            return
+        }
+        trPanelState?.text = "正在听… 剩 \(trRemain) 秒"
+    }
+
+    // 手动「说完了」：立即收尾并翻译
+    @objc func trFinishTap()
+    {
+        if !trListening {
+            trPanelHide()
+            return
+        }
+        stopTrVoice()
+        if (self.inputTxt.text ?? "").isEmpty == false {
+            self.doTran()
+        }
+    }
+
     func startTrVoice()
     {
         stopTrVoice()
@@ -300,13 +401,14 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
             return
         }
         trListening = true
-        trTipShow("请说普通话…")
+        trPanelShow()
+        trStartCountdown()
         trTask = rec.recognitionTask(with: trReq!) { result, err in
             if let r = result {
                 let t = r.bestTranscription.formattedString
                 if !t.isEmpty {
                     DispatchQueue.main.async {
-                        self.trTipShow(t)
+                        self.trPanelEcho?.text = t
                         self.inputTxt.text = t
                     }
                 }
@@ -328,14 +430,12 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-            if self.trListening { self.stopTrVoice() }
-        }
     }
 
     func stopTrVoice()
     {
         trListening = false
+        trPanelHide()
         trTask?.cancel(); trTask = nil
         trReq?.endAudio(); trReq = nil
         if let e = trEngine {
