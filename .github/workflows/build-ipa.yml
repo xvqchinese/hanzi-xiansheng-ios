@@ -124,6 +124,7 @@ jobs:
           ASC_KEY_B64:   ${{ secrets.ASC_API_KEY_BASE64 }}
 
       - name: 上传 ipa 到产物区（供下载）
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DWIME-ipa
