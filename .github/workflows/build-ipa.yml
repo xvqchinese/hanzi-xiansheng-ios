@@ -117,7 +117,7 @@ jobs:
           xcrun altool --upload-app -f /tmp/ipa/*.ipa \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
             --type ios 2>&1 | tee /tmp/altool.log
-          grep -q "No errors uploading" /tmp/altool.log || { echo "ALTOOL 上传失败"; grep -iE "Validation failed|ERROR:" /tmp/altool.log | head -6; exit 1; }
+          grep -qE "UPLOAD SUCCEEDED|No errors, " /tmp/altool.log || { echo "ALTOOL 上传失败"; grep -iE "Validation failed|ERROR:" /tmp/altool.log | head -6; exit 1; }
         env:
           ASC_KEY_ID:    ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
