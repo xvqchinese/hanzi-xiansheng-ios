@@ -1,7 +1,9 @@
 //
 //  L1LearnView.swift
-//  汉字先生 · 一级 300 字学习模块（商业版第一版）
-//  三个页面：L1HomeController（等级首页）→ L1GroupController（分组字表）→ L1CardController（字卡）
+//  汉字先生 · 学院模块（商业版）
+//  首页按《国际中文教育中文水平等级标准》(GF 0025—2021) 三等九级做等级导航：
+//  顶部下拉选级，一级 300 字已入库可学，二至九级显示标准字数、待入库。
+//  页面链：L1HomeController（等级首页）→ L1GroupController（分组字表）→ L1CardController（字卡）
 //  数据源：L1Data.swift（由一字一码 v38 定稿派生）
 //
 
@@ -14,16 +16,54 @@ func l1Font(_ size: CGFloat, bold: Bool = false) -> UIFont {
     return UIFont(name: name, size: size) ?? UIFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
 }
 
+// MARK: - 等级标准（GF 0025—2021 语言量化指标总表）
+
+struct L1Level {
+    let level: Int          // 1...6；7 表示「七—九级」
+    let charsTotal: Int     // 累计汉字
+    let charsNew: Int       // 本级新增汉字
+    let vocabTotal: Int     // 累计词汇
+    let band: String        // 初等 / 中等 / 高等
+
+    var name: String { level <= 6 ? "HSK \(level)" : "HSK 7–9" }
+    var bandName: String {
+        switch band {
+        case "初等": return "初等 / Elementary"
+        case "中等": return "中等 / Intermediate"
+        default:    return "高等 / Advanced"
+        }
+    }
+    var menuTitle: String {
+        level <= 6
+            ? "HSK \(level) · \(charsTotal) 字（+\(charsNew)）· 词 \(vocabTotal)"
+            : "HSK 7–9 · 3000 字（+1200）· 词 11092"
+    }
+}
+
+enum L1Levels {
+    static let all: [L1Level] = [
+        L1Level(level: 1, charsTotal: 300,  charsNew: 300,  vocabTotal: 500,   band: "初等"),
+        L1Level(level: 2, charsTotal: 600,  charsNew: 300,  vocabTotal: 1272,  band: "初等"),
+        L1Level(level: 3, charsTotal: 900,  charsNew: 300,  vocabTotal: 2245,  band: "初等"),
+        L1Level(level: 4, charsTotal: 1200, charsNew: 300,  vocabTotal: 3245,  band: "中等"),
+        L1Level(level: 5, charsTotal: 1500, charsNew: 300,  vocabTotal: 4316,  band: "中等"),
+        L1Level(level: 6, charsTotal: 1800, charsNew: 300,  vocabTotal: 5456,  band: "中等"),
+        L1Level(level: 7, charsTotal: 3000, charsNew: 1200, vocabTotal: 11092, band: "高等"),
+    ]
+}
+
 // MARK: - 等级首页
 
 class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSource {
 
     var table: UITableView!
-    var header: UIView!
+    var levelBtn: UIButton!
+    var levelIndex: Int = 0     // 0 = HSK 1（已入库）
+    var hasData: Bool { levelIndex == 0 }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        self.title = "一级 300 字"
+        self.title = Lang("学院")
         self.view.backgroundColor = UIColor.white
 
         table = UITableView(frame: view.bounds, style: .plain)
@@ -37,40 +77,97 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
     func makeHeader() -> UIView {
         let w = view.bounds.width
-        let box = UIView(frame: CGRect(x: 0, y: 0, width: w, height: 190))
+        let box = UIView(frame: CGRect(x: 0, y: 0, width: w, height: 208))
         box.backgroundColor = UIColor.white
 
-        let line1 = UILabel(frame: CGRect(x: 20, y: 22, width: w - 40, height: 30))
+        let line1 = UILabel(frame: CGRect(x: 20, y: 18, width: w - 40, height: 28))
         line1.text = "用声调打字，用笔画写字"
-        line1.font = l1Font(20, bold: true)
+        line1.font = l1Font(19, bold: true)
         line1.textColor = UIColor(white: 0.1, alpha: 1)
         box.addSubview(line1)
 
-        let line2 = UILabel(frame: CGRect(x: 20, y: 56, width: w - 40, height: 22))
-        line2.text = "输入即是识字 · 一级 " + "\(L1Data.all.count)" + " 字"
-        line2.font = l1Font(14)
+        let line2 = UILabel(frame: CGRect(x: 20, y: 48, width: w - 40, height: 20))
+        line2.text = "输入即是识字 · 对标 GF 0025—2021 三等九级"
+        line2.font = l1Font(12)
         line2.textColor = UIColor(white: 0.45, alpha: 1)
         box.addSubview(line2)
 
-        let note = UILabel(frame: CGRect(x: 20, y: 92, width: w - 40, height: 60))
-        note.numberOfLines = 0
-        note.text = "每字一笔一码：笔母串按书写顺序逐笔取母，鼎氏拼音记调。\n共 \(L1Data.groupCount) 组，每组 \(L1Data.groupSize) 字。"
-        note.font = l1Font(13)
-        note.textColor = UIColor(white: 0.35, alpha: 1)
-        box.addSubview(note)
+        // 等级下拉
+        levelBtn = UIButton(type: .system)
+        levelBtn.frame = CGRect(x: 20, y: 78, width: w - 40, height: 48)
+        levelBtn.contentHorizontalAlignment = .left
+        levelBtn.titleEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 0)
+        levelBtn.titleLabel?.font = l1Font(16, bold: true)
+        levelBtn.setTitleColor(UIColor(white: 0.12, alpha: 1), for: .normal)
+        levelBtn.layer.borderWidth = 1
+        levelBtn.layer.borderColor = UIColor(white: 0.85, alpha: 1).cgColor
+        levelBtn.layer.cornerRadius = 8
+        levelBtn.addTarget(self, action: #selector(showLevelMenu), for: .touchUpInside)
+        box.addSubview(levelBtn)
+
+        let arrow = UILabel(frame: CGRect(x: w - 56, y: 78, width: 32, height: 48))
+        arrow.text = "▾"
+        arrow.textAlignment = .center
+        arrow.font = UIFont.systemFont(ofSize: 18)
+        arrow.textColor = UIColor(white: 0.45, alpha: 1)
+        arrow.isUserInteractionEnabled = false
+        box.addSubview(arrow)
+
+        let tip = UILabel(frame: CGRect(x: 20, y: 134, width: w - 40, height: 56))
+        tip.numberOfLines = 0
+        tip.font = l1Font(12)
+        tip.textColor = UIColor(white: 0.5, alpha: 1)
+        tip.text = "字数与词汇量取自《国际中文教育中文水平等级标准》总表；\n七—九级为高等，标准不按级细分。"
+        box.addSubview(tip)
+
+        refreshLevelTitle()
         return box
+    }
+
+    func refreshLevelTitle() {
+        let l = L1Levels.all[levelIndex]
+        let mark = hasData ? "" : "（未入库）"
+        levelBtn.setTitle(l.name + "　" + "\(l.charsTotal)" + " 字" + mark + "　" + l.bandName, for: .normal)
+    }
+
+    @objc func showLevelMenu() {
+        let sheet = UIAlertController(title: "选择等级 / Level", message: nil, preferredStyle: .actionSheet)
+        for (i, l) in L1Levels.all.enumerated() {
+            let mark = (i == 0) ? " ✓" : "（未入库）"
+            sheet.addAction(UIAlertAction(title: l.menuTitle + mark, style: .default) { [weak self] _ in
+                guard let self = self else { return }
+                self.levelIndex = i
+                self.refreshLevelTitle()
+                self.table.reloadData()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "取消 / Cancel", style: .cancel, handler: nil))
+        if let pop = sheet.popoverPresentationController {
+            pop.sourceView = levelBtn
+            pop.sourceRect = levelBtn.bounds
+        }
+        present(sheet, animated: true, completion: nil)
     }
 
     func numberOfSections(in tableView: UITableView) -> Int { 1 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return L1Data.groupCount
+        return hasData ? L1Data.groupCount : 1
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { 68 }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "g", for: indexPath)
+        cell.accessoryType = .none
+        if !hasData {
+            let l = L1Levels.all[levelIndex]
+            cell.textLabel?.text = "\(l.name) 共 \(l.charsTotal) 字，本级新增 \(l.charsNew) 字，词 \(l.vocabTotal)"
+            cell.textLabel?.font = l1Font(14)
+            cell.textLabel?.numberOfLines = 2
+            cell.textLabel?.textColor = UIColor(white: 0.45, alpha: 1)
+            return cell
+        }
         let g = L1Data.group(indexPath.row)
         cell.textLabel?.text = "第 \(indexPath.row + 1) 组　\(g.first?.ch ?? "") … \(g.last?.ch ?? "")　（\(g.count) 字）"
         cell.textLabel?.font = l1Font(16)
@@ -80,6 +177,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        guard hasData else { return }
         let vc = L1GroupController()
         vc.groupIndex = indexPath.row
         self.navigationController?.pushViewController(vc, animated: true)
@@ -178,15 +276,15 @@ class L1CardController: UIViewController {
 
         let btn = UIButton(type: .system)
         btn.frame = CGRect(x: (w - 160)/2, y: 244, width: 160, height: 40)
-        btn.setTitle("看笔顺", for: .normal)
-        btn.titleLabel?.font = l1Font(16)
+        btn.setTitle("看笔顺 / Strokes", for: .normal)
+        btn.titleLabel?.font = l1Font(15)
         btn.addTarget(self, action: #selector(playStroke), for: .touchUpInside)
         btn.layer.borderWidth = 1
         btn.layer.borderColor = UIColor(white: 0.8, alpha: 1).cgColor
         btn.layer.cornerRadius = 8
         view.addSubview(btn)
 
-        detail = UILabel(frame: CGRect(x: 20, y: 306, width: w - 40, height: 200))
+        detail = UILabel(frame: CGRect(x: 20, y: 306, width: w - 40, height: 240))
         detail.numberOfLines = 0
         let para = NSMutableParagraphStyle()
         para.lineSpacing = 8
