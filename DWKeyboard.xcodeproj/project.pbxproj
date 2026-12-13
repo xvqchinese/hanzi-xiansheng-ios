@@ -202,6 +202,8 @@
 		9D546EA31D1BFBE900919D4C /* TranRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D546EA21D1BFBE900919D4C /* TranRootView.swift */; };
 		9D546EA51D1BFC2300919D4C /* DictRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D546EA41D1BFC2300919D4C /* DictRootView.swift */; };
 		9D546EA71D1BFC3600919D4C /* KeJianRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D546EA61D1BFC3600919D4C /* KeJianRootView.swift */; };
+		A1DA7A0000000000000000A1 /* L1Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1DA7A0000000000000000A2 /* L1Data.swift */; };
+		A1DA7A0000000000000000A3 /* L1LearnView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1DA7A0000000000000000A4 /* L1LearnView.swift */; };
 		9D546EAB1D1BFF0200919D4C /* TLNavigationController.m in Sources */ = {isa = PBXBuildFile; fileRef = 9D546EAA1D1BFF0200919D4C /* TLNavigationController.m */; };
 		9D66CED31D5AE0C4006D385E /* libUMSocial_Sdk_5.2.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9D66CED01D5AE0C4006D385E /* libUMSocial_Sdk_5.2.a */; };
 		9D66CED41D5AE0C4006D385E /* libUMSocial_Sdk_Comment_5.2.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9D66CED11D5AE0C4006D385E /* libUMSocial_Sdk_Comment_5.2.a */; };
@@ -616,6 +618,8 @@
 		9D546EA21D1BFBE900919D4C /* TranRootView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TranRootView.swift; sourceTree = "<group>"; };
 		9D546EA41D1BFC2300919D4C /* DictRootView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DictRootView.swift; sourceTree = "<group>"; };
 		9D546EA61D1BFC3600919D4C /* KeJianRootView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeJianRootView.swift; sourceTree = "<group>"; };
+		A1DA7A0000000000000000A2 /* L1Data.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = L1Data.swift; sourceTree = "<group>"; };
+		A1DA7A0000000000000000A4 /* L1LearnView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = L1LearnView.swift; sourceTree = "<group>"; };
 		9D546EA91D1BFF0200919D4C /* TLNavigationController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = TLNavigationController.h; path = 3rd/TLNavigationController.h; sourceTree = "<group>"; };
 		9D546EAA1D1BFF0200919D4C /* TLNavigationController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = TLNavigationController.m; path = 3rd/TLNavigationController.m; sourceTree = "<group>"; };
 		9D66CED01D5AE0C4006D385E /* libUMSocial_Sdk_5.2.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; name = libUMSocial_Sdk_5.2.a; path = umeng_ios_social_sdk_5.2_arm64_custom/UMSocial_Sdk_5.2/libUMSocial_Sdk_5.2.a; sourceTree = "<group>"; };
@@ -1059,6 +1063,8 @@
 				4EF16F9519D255030076AFCB /* ViewController.swift */,
 				9D546EA21D1BFBE900919D4C /* TranRootView.swift */,
 				9D546EA61D1BFC3600919D4C /* KeJianRootView.swift */,
+				A1DA7A0000000000000000A2 /* L1Data.swift */,
+				A1DA7A0000000000000000A4 /* L1LearnView.swift */,
 				9D546EA01D1BF6F100919D4C /* SettingRootView.swift */,
 				04074DA41A8080A00077BF0D /* KeyboardSelect.swift */,
 				9D546EA41D1BFC2300919D4C /* DictRootView.swift */,
@@ -1889,6 +1895,8 @@
 				9DB9F4BE1D23A14900AD5BB6 /* BDVRClientUIManager.m in Sources */,
 				9D0F05C61D0D4C4900697855 /* QProgressElement.m in Sources */,
 				9D546EA71D1BFC3600919D4C /* KeJianRootView.swift in Sources */,
+				A1DA7A0000000000000000A1 /* L1Data.swift in Sources */,
+				A1DA7A0000000000000000A3 /* L1LearnView.swift in Sources */,
 				9D546EA11D1BF6F100919D4C /* SettingRootView.swift in Sources */,
 				9D7392181D1E6E2C00E1C0B6 /* SICellSelection.m in Sources */,
 				9D0F05B31D0D4C4900697855 /* QDateTimeElement.m in Sources */,

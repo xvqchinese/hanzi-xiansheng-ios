@@ -18,7 +18,7 @@ class XFMAppViewController: UITabBarController {
     var settingRoot : SettingRootController?
     var tranRoot: TranRootController?
     var dictRoot: DictRootController?
-    var keJianRoot: KeJianRootController?
+    var keJianRoot: L1HomeController?
     
     var showDictPhtTimer: Timer?
     
@@ -41,7 +41,7 @@ class XFMAppViewController: UITabBarController {
         self.tranRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_contactsHL")
         self.navTran = TLNavigationController(rootViewController: self.tranRoot!)
 
-        self.keJianRoot = KeJianRootController()
+        self.keJianRoot = L1HomeController()
         self.keJianRoot?.tabBarItem.title = Lang("学院")
         self.keJianRoot?.tabBarItem.image = UIImage(named: "tabbar_discover")
         self.keJianRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_discoverHL")
@@ -54,7 +54,7 @@ class XFMAppViewController: UITabBarController {
         self.navSetting = TLNavigationController(rootViewController: self.settingRoot!)
         
         //self.setViewControllers([self.navDict!, self.navTran!, /*self.navKejian!, */self.navSetting!], animated: false)
-        self.setViewControllers([self.navSetting!, self.navDict!, self.navTran!], animated: false)
+        self.setViewControllers([self.navSetting!, self.navDict!, self.navTran!, self.navKejian!], animated: false)
         startKbRequestPolling()
     }
 
