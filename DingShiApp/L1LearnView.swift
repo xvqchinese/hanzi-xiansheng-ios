@@ -70,6 +70,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
     var levelBtn: UIButton!
     var levelIndex: Int = 0     // 0 = HSK 1（已入库）
     var hasData: Bool { levelIndex == 0 }
+    var devMode: Bool { L1Store.devMode }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -91,6 +92,9 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
         box.backgroundColor = UIColor.white
 
         let line1 = UILabel(frame: CGRect(x: 20, y: 18, width: w - 40, height: 28))
+        line1.isUserInteractionEnabled = true
+        let tap = UITapGestureRecognizer(target: self, action: #selector(onTitleTap))
+        line1.addGestureRecognizer(tap)
         line1.text = "用声调打字，用笔画写字"
         line1.font = l1Font(19, bold: true)
         line1.textColor = UIColor(white: 0.1, alpha: 1)
@@ -132,6 +136,24 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
         refreshLevelTitle()
         return box
+    }
+
+    private var tapCount = 0
+    private var lastTap: TimeInterval = 0
+
+    @objc func onTitleTap() {
+        let now = Date().timeIntervalSince1970
+        tapCount = (now - lastTap < 2.0) ? tapCount + 1 : 1
+        lastTap = now
+        if tapCount >= 7 {
+            tapCount = 0
+            L1Store.devMode = !L1Store.devMode
+            let msg = L1Store.devMode ? "开发者模式已开启" : "开发者模式已关闭"
+            let a = UIAlertController(title: msg, message: L1Store.devMode ? "所有等级数据可直接进入查看，不需要购买。" : nil, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "好", style: .default, handler: nil))
+            present(a, animated: true, completion: nil)
+            table.reloadData()
+        }
     }
 
     func refreshLevelTitle() {
@@ -180,6 +202,11 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
                 cell.textLabel?.font = l1Font(14)
                 cell.textLabel?.numberOfLines = 2
                 cell.textLabel?.textColor = UIColor(white: 0.45, alpha: 1)
+            } else if L1Store.devMode {
+                cell.textLabel?.text = "\(l.name) 数据待入库（开发者模式，无需购买）"
+                cell.textLabel?.font = l1Font(14)
+                cell.textLabel?.textColor = UIColor(white: 0.45, alpha: 1)
+                cell.accessoryType = .none
             } else {
                 cell.textLabel?.text = "解锁 \(l.name) · \(l.charsNew) 字"
                 cell.textLabel?.font = l1Font(15, bold: true)
@@ -198,7 +225,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         if !hasData {
-            if indexPath.row == 1 {
+            if indexPath.row == 1 && !L1Store.devMode {
                 let l = L1Levels.all[levelIndex]
                 let vc = L1PayController()
                 vc.level = l
@@ -345,6 +372,13 @@ enum L1Store {
         if level == 1 { return true }
         let set = UserDefaults.standard.array(forKey: kUnlocked) as? [Int] ?? []
         return set.contains(level)
+    }
+
+    // 开发者模式：连点学院页标题 7 次开启/关闭，开启后不受付费墙限制
+    private static let kDev = "L1DevMode"
+    static var devMode: Bool {
+        get { UserDefaults.standard.bool(forKey: kDev) }
+        set { UserDefaults.standard.set(newValue, forKey: kDev) }
     }
 
     static func unlock(_ level: Int) {
