@@ -339,6 +339,7 @@ enum LevelData {
         case 1: return L1Data.all
         case 2: return BData.all
         case 3: return CData.all
+        case 4: return DData.all
         default: return []
         }
     }
