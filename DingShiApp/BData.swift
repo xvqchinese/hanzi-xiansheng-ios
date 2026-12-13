@@ -338,6 +338,7 @@ enum LevelData {
         switch level {
         case 1: return L1Data.all
         case 2: return BData.all
+        case 3: return CData.all
         default: return []
         }
     }
