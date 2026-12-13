@@ -26,7 +26,9 @@ struct L1Level {
     let vocabTotal: Int     // 累计词汇；0 = 高等不按级细分
     let band: String        // 初等 / 中等 / 高等
 
-    var name: String { "HSK \(level)" }
+    static let letters = ["A","B","C","D","E","F","G","H","I"]
+    var letter: String { L1Level.letters[min(max(level-1,0),8)] }
+    var name: String { "\(letter) 级" }
     var bandName: String {
         switch band {
         case "初等": return "初等 / Elementary"
@@ -36,10 +38,10 @@ struct L1Level {
     }
     var menuTitle: String {
         if level <= 6 {
-            return "HSK \(level) · \(charsTotal) 字（+\(charsNew)）· 词 \(vocabTotal)"
+            return "\(name) · \(charsTotal) 字（+\(charsNew)）· 词 \(vocabTotal)"
         }
         let v = vocabTotal > 0 ? "词 \(vocabTotal)" : "词不细分"
-        return "HSK \(level) · \(charsTotal) 字（+\(charsNew)）· \(v)"
+        return "\(name) · \(charsTotal) 字（+\(charsNew)）· \(v)"
     }
 }
 
@@ -125,7 +127,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
         tip.numberOfLines = 0
         tip.font = l1Font(12)
         tip.textColor = UIColor(white: 0.5, alpha: 1)
-        tip.text = "字数与词汇量取自《国际中文教育中文水平等级标准》总表；\n高等七—九级标准合计 3000 字，本产品按 2400 / 2700 / 3000 拆为三级。"
+        tip.text = "A—I 九级的字数与词汇量，对齐《国际中文教育中文水平等级标准》总表；\n高等三级（G/H/I）按 2400 / 2700 / 3000 递进。"
         box.addSubview(tip)
 
         refreshLevelTitle()
@@ -331,11 +333,11 @@ class L1CardController: UIViewController {
 // MARK: - 按级付费（StoreKit）
 
 // 商品 ID 约定：主包 Bundle ID（DWIMECN.DingShi.App）+ .hsk{N}，即
-// DWIMECN.DingShi.App.hsk2 … hsk9，对应 HSK 2—9 级各一张按级卡。
-// 一级（HSK 1）300 字为免费体验，不含付费商品。
+// DWIMECN.DingShi.App.levelB … levelI，对应 B—I 级各一张按级卡。
+// A 级（300 字）为免费体验，不含付费商品。
 enum L1Store {
 
-    static func productID(_ level: Int) -> String { "DWIMECN.DingShi.App.hsk\(level)" }
+    static func productID(_ level: Int) -> String { "DWIMECN.DingShi.App.level\(L1Level.letters[min(max(level-1,0),8)])" }
 
     private static let kUnlocked = "L1UnlockedLevels"
 

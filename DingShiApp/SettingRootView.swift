@@ -24,7 +24,8 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         //["6", "输入法帮助"],
         //["7", "输入法定制开发"],
         ["81", Lang("📚输入法使用说明")],
-        ["82", Lang("🏢鼎氏学院")],
+        ["82", Lang("🏢学校")],
+        ["84", Lang("📖教材")],
         ["83", Lang("♥️与朋友分享")],
         ["8", Lang("ℹ️联系我们")],
         //["90", "--测试--"],
@@ -140,10 +141,15 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
             
         case 82: // 学院
             self.hidesBottomBarWhenPushed = true
-            let web = CommonWebView(url: "http://www.xvqchinese.com/", title: Lang("鼎氏学院"), scalesPage: false)
+            let web = CommonWebView(url: "http://www.xvqchinese.com/", title: Lang("学校"), scalesPage: false)
             self.navigationController?.pushViewController(web, animated: true)
             break
             
+        case 84: // 教材商店
+            self.hidesBottomBarWhenPushed = true
+            self.navigationController?.pushViewController(TextbookView(), animated: true)
+            break
+
         case 83:
             self.share()
             break;
@@ -235,4 +241,93 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         else { self.dismiss(animated: true, completion: nil) }
     }
 
+}
+
+// MARK: - 教材商店（Textbook）
+
+// 教材是一个可持续增加的内购/导流列表：
+// 默认内置一条（汉字先生教材）；今后新增教材只需改远程 textbook.json，无需改代码。
+// 远程数据地址：http://www.xvqchinese.com/dsv2/textbook.json
+// 结构：[{"title":"…","sub":"…","image":"http://…png","url":"http://…","tag":"Kindle"}]
+struct TextbookItem {
+    var title: String
+    var sub: String
+    var image: String
+    var url: String
+    var tag: String
+}
+
+class TextbookView: UITableViewController {
+
+    private var items: [TextbookItem] = [
+        TextbookItem(title: "Hand of Chinese",
+                     sub: "汉字先生 · 电子书（Kindle 版）",
+                     image: "",
+                     url: "https://www.amazon.com/s?k=Hand+of+Chinese",
+                     tag: "Kindle")
+    ]
+
+    private let remoteURL = "http://www.xvqchinese.com/dsv2/textbook.json"
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.title = Lang("教材")
+        self.view.backgroundColor = UIColor.white
+        tableView.rowHeight = 108
+        tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "tb")
+        loadRemote()
+    }
+
+    private func loadRemote() {
+        guard let u = URL(string: remoteURL) else { return }
+        URLSession.shared.dataTask(with: u) { [weak self] data, _, _ in
+            guard let self = self, let d = data,
+                  let arr = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]],
+                  !arr.isEmpty else { return }
+            let list = arr.map { o in
+                TextbookItem(title: o["title"] as? String ?? "",
+                             sub: o["sub"] as? String ?? "",
+                             image: o["image"] as? String ?? "",
+                             url: o["url"] as? String ?? "",
+                             tag: o["tag"] as? String ?? "")
+            }.filter { !$0.title.isEmpty }
+            if list.isEmpty { return }
+            DispatchQueue.main.async {
+                self.items = list
+                self.tableView.reloadData()
+            }
+        }.resume()
+    }
+
+    override func numberOfSections(in tableView: UITableView) -> Int { 1 }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { items.count }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "tb")
+        let it = items[indexPath.row]
+        cell.textLabel?.text = it.title
+        cell.textLabel?.font = UIFont(name: "Songti SC Bold", size: 17) ?? UIFont.boldSystemFont(ofSize: 17)
+        cell.detailTextLabel?.text = it.sub
+        cell.detailTextLabel?.font = UIFont(name: "Songti SC", size: 13)
+        cell.detailTextLabel?.textColor = UIColor(white: 0.5, alpha: 1)
+        cell.accessoryType = .disclosureIndicator
+        cell.imageView?.image = nil
+        if let u = URL(string: it.image), !it.image.isEmpty {
+            URLSession.shared.dataTask(with: u) { data, _, _ in
+                guard let d = data, let img = UIImage(data: d) else { return }
+                DispatchQueue.main.async { cell.imageView?.image = img; cell.setNeedsLayout() }
+            }.resume()
+        }
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+        let it = items[indexPath.row]
+        guard !it.url.isEmpty, let _ = URL(string: it.url) else { return }
+        self.hidesBottomBarWhenPushed = true
+        let web = CommonWebView(url: it.url, title: it.title, scalesPage: true)
+        self.navigationController?.pushViewController(web, animated: true)
+    }
 }
