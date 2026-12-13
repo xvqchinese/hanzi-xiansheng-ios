@@ -343,6 +343,7 @@ enum LevelData {
         case 5: return EData.all
         case 6: return FData.all
         case 7: return GData.all
+        case 8: return HData.all
         default: return []
         }
     }
