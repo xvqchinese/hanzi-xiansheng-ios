@@ -68,8 +68,8 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
     var table: UITableView!
     var levelBtn: UIButton!
-    var levelIndex: Int = 0     // 0 = HSK 1（已入库）
-    var hasData: Bool { levelIndex == 0 }
+    var levelIndex: Int = 0     // 0 = A 级（已入库）；levelIndex+1 即级序号
+    var hasData: Bool { LevelData.hasData(levelIndex + 1) && (L1Store.isUnlocked(levelIndex + 1) || L1Store.devMode) }
     var devMode: Bool { L1Store.devMode }
 
     override func viewDidLoad() {
@@ -184,7 +184,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
     func numberOfSections(in tableView: UITableView) -> Int { 1 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return hasData ? L1Data.groupCount : 2
+        return hasData ? LevelData.groupCount(levelIndex + 1) : 2
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
@@ -215,7 +215,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
             }
             return cell
         }
-        let g = L1Data.group(indexPath.row)
+        let g = LevelData.group(levelIndex + 1, indexPath.row)
         cell.textLabel?.text = "第 \(indexPath.row + 1) 组　\(g.first?.ch ?? "") … \(g.last?.ch ?? "")　（\(g.count) 字）"
         cell.textLabel?.font = l1Font(16)
         cell.accessoryType = .disclosureIndicator
@@ -234,6 +234,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
             return
         }
         let vc = L1GroupController()
+        vc.levelIndex = levelIndex + 1
         vc.groupIndex = indexPath.row
         self.navigationController?.pushViewController(vc, animated: true)
     }
@@ -244,6 +245,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 class L1GroupController: UITableViewController {
 
     var groupIndex: Int = 0
+    var levelIndex: Int = 1
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -253,19 +255,19 @@ class L1GroupController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return L1Data.group(groupIndex).count
+        return LevelData.group(levelIndex, groupIndex).count
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "c", for: indexPath) as! L1Cell
-        cell.setChar(L1Data.group(groupIndex)[indexPath.row])
+        cell.setChar(LevelData.group(levelIndex, groupIndex)[indexPath.row])
         return cell
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let vc = L1CardController()
-        vc.item = L1Data.group(groupIndex)[indexPath.row]
+        vc.item = LevelData.group(levelIndex, groupIndex)[indexPath.row]
         self.navigationController?.pushViewController(vc, animated: true)
     }
 }
