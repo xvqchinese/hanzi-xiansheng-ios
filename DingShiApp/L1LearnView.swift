@@ -8,6 +8,7 @@
 //
 
 import UIKit
+import StoreKit
 
 private let kSongti = "Songti SC"
 
@@ -19,13 +20,13 @@ func l1Font(_ size: CGFloat, bold: Bool = false) -> UIFont {
 // MARK: - 等级标准（GF 0025—2021 语言量化指标总表）
 
 struct L1Level {
-    let level: Int          // 1...6；7 表示「七—九级」
+    let level: Int          // 1...9
     let charsTotal: Int     // 累计汉字
     let charsNew: Int       // 本级新增汉字
-    let vocabTotal: Int     // 累计词汇
+    let vocabTotal: Int     // 累计词汇；0 = 高等不按级细分
     let band: String        // 初等 / 中等 / 高等
 
-    var name: String { level <= 6 ? "HSK \(level)" : "HSK 7–9" }
+    var name: String { "HSK \(level)" }
     var bandName: String {
         switch band {
         case "初等": return "初等 / Elementary"
@@ -34,21 +35,28 @@ struct L1Level {
         }
     }
     var menuTitle: String {
-        level <= 6
-            ? "HSK \(level) · \(charsTotal) 字（+\(charsNew)）· 词 \(vocabTotal)"
-            : "HSK 7–9 · 3000 字（+1200）· 词 11092"
+        if level <= 6 {
+            return "HSK \(level) · \(charsTotal) 字（+\(charsNew)）· 词 \(vocabTotal)"
+        }
+        let v = vocabTotal > 0 ? "词 \(vocabTotal)" : "词不细分"
+        return "HSK \(level) · \(charsTotal) 字（+\(charsNew)）· \(v)"
     }
 }
 
+// 九级拆分：一级至六级按标准 300 递增（累计 300…1800）；
+// 高等七—九级标准只给合计 1200 字（累计 3000），本产品自行拆为三级：
+// 七级 +600（累计 2400）、八级 +300（2700）、九级 +300（3000）。
 enum L1Levels {
     static let all: [L1Level] = [
-        L1Level(level: 1, charsTotal: 300,  charsNew: 300,  vocabTotal: 500,   band: "初等"),
-        L1Level(level: 2, charsTotal: 600,  charsNew: 300,  vocabTotal: 1272,  band: "初等"),
-        L1Level(level: 3, charsTotal: 900,  charsNew: 300,  vocabTotal: 2245,  band: "初等"),
-        L1Level(level: 4, charsTotal: 1200, charsNew: 300,  vocabTotal: 3245,  band: "中等"),
-        L1Level(level: 5, charsTotal: 1500, charsNew: 300,  vocabTotal: 4316,  band: "中等"),
-        L1Level(level: 6, charsTotal: 1800, charsNew: 300,  vocabTotal: 5456,  band: "中等"),
-        L1Level(level: 7, charsTotal: 3000, charsNew: 1200, vocabTotal: 11092, band: "高等"),
+        L1Level(level: 1, charsTotal: 300,  charsNew: 300, vocabTotal: 500,   band: "初等"),
+        L1Level(level: 2, charsTotal: 600,  charsNew: 300, vocabTotal: 1272,  band: "初等"),
+        L1Level(level: 3, charsTotal: 900,  charsNew: 300, vocabTotal: 2245,  band: "初等"),
+        L1Level(level: 4, charsTotal: 1200, charsNew: 300, vocabTotal: 3245,  band: "中等"),
+        L1Level(level: 5, charsTotal: 1500, charsNew: 300, vocabTotal: 4316,  band: "中等"),
+        L1Level(level: 6, charsTotal: 1800, charsNew: 300, vocabTotal: 5456,  band: "中等"),
+        L1Level(level: 7, charsTotal: 2400, charsNew: 600, vocabTotal: 0,     band: "高等"),
+        L1Level(level: 8, charsTotal: 2700, charsNew: 300, vocabTotal: 0,     band: "高等"),
+        L1Level(level: 9, charsTotal: 3000, charsNew: 300, vocabTotal: 11092, band: "高等"),
     ]
 }
 
@@ -117,7 +125,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
         tip.numberOfLines = 0
         tip.font = l1Font(12)
         tip.textColor = UIColor(white: 0.5, alpha: 1)
-        tip.text = "字数与词汇量取自《国际中文教育中文水平等级标准》总表；\n七—九级为高等，标准不按级细分。"
+        tip.text = "字数与词汇量取自《国际中文教育中文水平等级标准》总表；\n高等七—九级标准合计 3000 字，本产品按 2400 / 2700 / 3000 拆为三级。"
         box.addSubview(tip)
 
         refreshLevelTitle()
@@ -126,14 +134,14 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
     func refreshLevelTitle() {
         let l = L1Levels.all[levelIndex]
-        let mark = hasData ? "" : "（未入库）"
+        let mark = hasData ? "" : "（未解锁）"
         levelBtn.setTitle(l.name + "　" + "\(l.charsTotal)" + " 字" + mark + "　" + l.bandName, for: .normal)
     }
 
     @objc func showLevelMenu() {
         let sheet = UIAlertController(title: "选择等级 / Level", message: nil, preferredStyle: .actionSheet)
         for (i, l) in L1Levels.all.enumerated() {
-            let mark = (i == 0) ? " ✓" : "（未入库）"
+            let mark = (i == 0) ? " ✓" : ""
             sheet.addAction(UIAlertAction(title: l.menuTitle + mark, style: .default) { [weak self] _ in
                 guard let self = self else { return }
                 self.levelIndex = i
@@ -152,20 +160,30 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
     func numberOfSections(in tableView: UITableView) -> Int { 1 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return hasData ? L1Data.groupCount : 1
+        return hasData ? L1Data.groupCount : 2
     }
 
-    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { 68 }
+    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        return hasData ? 68 : (indexPath.row == 0 ? 76 : 56)
+    }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "g", for: indexPath)
+        let cell = UITableViewCell(style: .default, reuseIdentifier: "g")
         cell.accessoryType = .none
+        cell.accessoryView = nil
         if !hasData {
             let l = L1Levels.all[levelIndex]
-            cell.textLabel?.text = "\(l.name) 共 \(l.charsTotal) 字，本级新增 \(l.charsNew) 字，词 \(l.vocabTotal)"
-            cell.textLabel?.font = l1Font(14)
-            cell.textLabel?.numberOfLines = 2
-            cell.textLabel?.textColor = UIColor(white: 0.45, alpha: 1)
+            if indexPath.row == 0 {
+                cell.textLabel?.text = "\(l.name) 共 \(l.charsTotal) 字，本级新增 \(l.charsNew) 字" + (l.vocabTotal > 0 ? "，词 \(l.vocabTotal)" : "")
+                cell.textLabel?.font = l1Font(14)
+                cell.textLabel?.numberOfLines = 2
+                cell.textLabel?.textColor = UIColor(white: 0.45, alpha: 1)
+            } else {
+                cell.textLabel?.text = "解锁 \(l.name) · \(l.charsNew) 字"
+                cell.textLabel?.font = l1Font(15, bold: true)
+                cell.textLabel?.textColor = UIColor(red: 0.85, green: 0.33, blue: 0.18, alpha: 1)
+                cell.accessoryType = .disclosureIndicator
+            }
             return cell
         }
         let g = L1Data.group(indexPath.row)
@@ -177,7 +195,15 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard hasData else { return }
+        if !hasData {
+            if indexPath.row == 1 {
+                let l = L1Levels.all[levelIndex]
+                let vc = L1PayController()
+                vc.level = l
+                self.navigationController?.pushViewController(vc, animated: true)
+            }
+            return
+        }
         let vc = L1GroupController()
         vc.groupIndex = indexPath.row
         self.navigationController?.pushViewController(vc, animated: true)
@@ -299,5 +325,160 @@ class L1CardController: UIViewController {
         let flash = HZFlashView()
         flash.setWord(word: item.ch as NSString)
         flash.show()
+    }
+}
+
+// MARK: - 按级付费（StoreKit）
+
+// 商品 ID 约定：主包 Bundle ID（DWIMECN.DingShi.App）+ .hsk{N}，即
+// DWIMECN.DingShi.App.hsk2 … hsk9，对应 HSK 2—9 级各一张按级卡。
+// 一级（HSK 1）300 字为免费体验，不含付费商品。
+enum L1Store {
+
+    static func productID(_ level: Int) -> String { "DWIMECN.DingShi.App.hsk\(level)" }
+
+    private static let kUnlocked = "L1UnlockedLevels"
+
+    static func isUnlocked(_ level: Int) -> Bool {
+        if level == 1 { return true }
+        let set = UserDefaults.standard.array(forKey: kUnlocked) as? [Int] ?? []
+        return set.contains(level)
+    }
+
+    static func unlock(_ level: Int) {
+        var set = UserDefaults.standard.array(forKey: kUnlocked) as? [Int] ?? []
+        if !set.contains(level) {
+            set.append(level)
+            UserDefaults.standard.set(set, forKey: kUnlocked)
+        }
+    }
+}
+
+class L1PayController: UIViewController {
+
+    var level: L1Level!
+    private let priceLabel = UILabel()
+    private let buyBtn = UIButton(type: .system)
+    private let statusLabel = UILabel()
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor.white
+        self.title = "解锁 \(level.name)"
+
+        let w = view.bounds.width
+        let head = UILabel(frame: CGRect(x: 20, y: 24, width: w - 40, height: 44))
+        head.text = level.name
+        head.font = l1Font(30, bold: true)
+        head.textColor = UIColor(white: 0.1, alpha: 1)
+        view.addSubview(head)
+
+        let sub = UILabel(frame: CGRect(x: 20, y: 70, width: w - 40, height: 22))
+        sub.text = level.bandName + "　累计 \(level.charsTotal) 字"
+        sub.font = l1Font(14)
+        sub.textColor = UIColor(white: 0.45, alpha: 1)
+        view.addSubview(sub)
+
+        let body = UILabel(frame: CGRect(x: 20, y: 108, width: w - 40, height: 130))
+        body.numberOfLines = 0
+        let para = NSMutableParagraphStyle(); para.lineSpacing = 7
+        var txt = "本级新增 \(level.charsNew) 字\n"
+        txt += "每字含：一字一码 · 笔母串 · 笔顺演示 · 中文释义 · 英文释义 · 常用词\n"
+        txt += "解锁后本级全部汉字永久可学，一级 300 字继续免费。"
+        body.attributedText = NSAttributedString(string: txt, attributes: [
+            .font: l1Font(14), .foregroundColor: UIColor(white: 0.25, alpha: 1), .paragraphStyle: para])
+        view.addSubview(body)
+
+        priceLabel.frame = CGRect(x: 20, y: 250, width: w - 40, height: 40)
+        priceLabel.textAlignment = .center
+        priceLabel.font = l1Font(20, bold: true)
+        priceLabel.textColor = UIColor(red: 0.85, green: 0.33, blue: 0.18, alpha: 1)
+        priceLabel.text = "读取价格中…"
+        view.addSubview(priceLabel)
+
+        buyBtn.frame = CGRect(x: 20, y: 300, width: w - 40, height: 50)
+        buyBtn.setTitle("购买并解锁本级", for: .normal)
+        buyBtn.titleLabel?.font = l1Font(17, bold: true)
+        buyBtn.setTitleColor(.white, for: .normal)
+        buyBtn.backgroundColor = UIColor(red: 0.85, green: 0.33, blue: 0.18, alpha: 1)
+        buyBtn.layer.cornerRadius = 10
+        buyBtn.addTarget(self, action: #selector(tapBuy), for: .touchUpInside)
+        view.addSubview(buyBtn)
+
+        statusLabel.frame = CGRect(x: 20, y: 362, width: w - 40, height: 60)
+        statusLabel.numberOfLines = 0
+        statusLabel.font = l1Font(12)
+        statusLabel.textColor = UIColor(white: 0.5, alpha: 1)
+        statusLabel.text = ""
+        view.addSubview(statusLabel)
+
+        loadPrice()
+    }
+
+    private func loadPrice() {
+        if #available(iOS 15.0, *) {
+            Task { @MainActor in
+                do {
+                    let ids = [L1Store.productID(level.level)]
+                    let products = try await Product.products(for: ids)
+                    if let p = products.first {
+                        priceLabel.text = p.displayPrice
+                        buyBtn.isEnabled = true
+                    } else {
+                        priceLabel.text = "价格待上架"
+                        buyBtn.isEnabled = false
+                        statusLabel.text = "内购商品尚未在 App Store Connect 上架，暂不可购买。"
+                    }
+                } catch {
+                    priceLabel.text = "价格待上架"
+                    buyBtn.isEnabled = false
+                    statusLabel.text = "读取商品失败：\(error.localizedDescription)"
+                }
+            }
+        } else {
+            priceLabel.text = "价格待上架"
+            buyBtn.isEnabled = false
+        }
+    }
+
+    @objc func tapBuy() {
+        if #available(iOS 15.0, *) {
+        } else { return }
+        buyBtn.isEnabled = false
+        statusLabel.text = "正在发起购买…"
+        Task { @MainActor in
+            do {
+                let products = try await Product.products(for: [L1Store.productID(level.level)])
+                guard let product = products.first else {
+                    statusLabel.text = "商品不存在，请稍后再试。"
+                    buyBtn.isEnabled = true
+                    return
+                }
+                let result = try await product.purchase()
+                switch result {
+                case .success(let verification):
+                    if case .verified(let tx) = verification {
+                        L1Store.unlock(level.level)
+                        await tx.finish()
+                        statusLabel.text = "已解锁 \(level.name)，返回学院即可学习。"
+                        priceLabel.text = "已解锁"
+                    } else {
+                        statusLabel.text = "交易校验未通过。"
+                        buyBtn.isEnabled = true
+                    }
+                case .userCancelled:
+                    statusLabel.text = "已取消。"
+                    buyBtn.isEnabled = true
+                case .pending:
+                    statusLabel.text = "交易待批准（如家长控制），批准后自动解锁。"
+                @unknown default:
+                    statusLabel.text = "未知结果。"
+                    buyBtn.isEnabled = true
+                }
+            } catch {
+                statusLabel.text = "购买失败：\(error.localizedDescription)"
+                buyBtn.isEnabled = true
+            }
+        }
     }
 }
