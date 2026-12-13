@@ -1,7 +1,6 @@
 //
 //  GData.swift
 //  汉字先生 · 七级 600 字数据源（由一字一码 v38 定稿派生，禁止手改）
-//  生成：gen_g_swift.py　来源：七级600字_正式表.csv
 //
 
 import Foundation
@@ -58,7 +57,7 @@ enum GData {
 		"弊|14|DPSZSPNPHPNHPS|biq|biq / bax|bì bá|10,4,5,8,9,6,7,11,12,14,13,3,2,1|弊端、作弊|drawback; to cheat|弊端 作弊|1",
 		"臂|17|ZHPSZHDHDPHHSSZHH|biq|biq / beii|bì bei|13,14,12,15,16,17,2,3,1,4,5,6,7,8,9,10,11|手臂、双臂|arm|手臂 双臂|1",
 		"鞭|18|HSSHSZHHSPSHSZHHPN|bian|bian|biān|2,8,7,1,12,10,11,3,9,13,14,5,6,17,16,15,18,4|鞭子、鞭炮|whip; firecracker|鞭子 鞭炮|1",
-		"贬|8|SZPNPDZN|bianv|bianv|biǎn||贬低、贬值|to belittle; to depreciate|贬低 贬值|0",
+		"贬|8|SZPNPDZN|bianv|bianv|biǎn|6,7,1,2,3,4,5,8|贬低、贬值|to belittle; to depreciate|贬低 贬值|1",
 		"辨|16|DHDPHHPDPDHDPHHS|bianq|bianq / banq / bianv|biàn bàn biǎn|1,2,3,8,9,10,11,4,5,7,12,6,13,14,15,16|辨别、分辨|to distinguish|辨别 分辨|1",
 		"辫|17|DHDPHHPZZHDHDPHHS|bianq|bianq|biàn|1,5,4,15,7,8,16,12,13,6,2,10,3,14,11,9,17|辫子、小辫|braid|辫子 小辫|1",
 		"飙|16|HPNDHPNDHPNDPZPN|biao|biao|biāo|2,1,4,3,12,11,16,5,13,14,15,6,7,8,10,9|飙车、飙升|to speed; to soar|飙车 飙升|1",
@@ -588,7 +587,7 @@ enum GData {
 		"氓|8|DHZZHZHZ|mengx|mengx / mangx|méng máng|7,5,6,2,3,1,4,8|流氓、群氓|rogue|流氓 群氓|1",
 		"茫|9|HSSDDHDHZ|mangx|mangx|máng|2,1,9,3,4,5,6,7,8|茫然、茫茫|at a loss; vast|茫然 茫茫|1",
 		"莽|10|HSSHPNDHPS|mangv|mangv|mǎng|1,2,3,4,10,6,9,7,8,5|莽撞、莽原|reckless; grassland|莽撞 莽原|1",
-		"茅|8|HSSZDZSP|maox|maox|máo||茅草、茅台|thatch; Maotai|茅草 茅台|0",
+		"茅|8|HSSZDZSP|maox|maox|máo|6,1,2,7,4,3,5,8|茅草、茅台|thatch; Maotai|茅草 茅台|1",
 		"髦|14|HSHHHZDPPPPHHZ|maox|maox|máo|2,1,3,4,8,9,10,5,6,7,11,13,14,12|时髦、髦发|fashionable|时髦 髦发|1",
 		"茂|8|HSSHPZPD|maoq|maoq|mào|1,5,7,2,3,6,4,8|茂盛、茂密|lush; dense|茂盛 茂密|1",
 		"玫|8|HHSHPHPN|meix|meix|méi|1,3,2,4,5,6,8,7|玫瑰、玫红|rose|玫瑰 玫红|1",

@@ -27,8 +27,16 @@ struct L1Level {
     let band: String        // 初等 / 中等 / 高等
 
     static let letters = ["A","B","C","D","E","F","G","H","I"]
+    static let zhDigits = ["一","二","三","四","五","六","七","八","九"]
+    /// 中文系统用汉字数字「一」～「九」级；非中文系统用 Level A～Level I
+    static var isChinese: Bool { (Locale.preferredLanguages.first ?? "").hasPrefix("zh") }
     var letter: String { L1Level.letters[min(max(level-1,0),8)] }
-    var name: String { "\(letter) 级" }
+    var name: String {
+        if L1Level.isChinese {
+            return "\(L1Level.zhDigits[min(max(level-1,0),8)]) 级"
+        }
+        return "Level \(letter)"
+    }
     var bandName: String {
         switch band {
         case "初等": return "初等 / Elementary"
@@ -101,8 +109,12 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
         box.addSubview(line1)
 
         let line2 = UILabel(frame: CGRect(x: 20, y: 48, width: w - 40, height: 20))
-        line2.text = "输入即是识字 · 对标 GF 0025—2021 三等九级"
+        line2.text = L1Level.isChinese
+            ? "汉字先生 · 识字专家"
+            : "Hand of Chinese, Chinese character literacy specialist"
         line2.font = l1Font(12)
+        line2.adjustsFontSizeToFitWidth = true
+        line2.minimumScaleFactor = 0.62
         line2.textColor = UIColor(white: 0.45, alpha: 1)
         box.addSubview(line2)
 
@@ -402,7 +414,7 @@ class L1PayController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor.white
-        self.title = level.name
+        self.title = ""
 
         let w = view.bounds.width
         let head = UILabel(frame: CGRect(x: 20, y: 24, width: w - 40, height: 44))
