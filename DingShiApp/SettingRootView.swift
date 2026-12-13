@@ -257,14 +257,80 @@ struct TextbookItem {
     var tag: String
 }
 
+// 教材卡片：上面一张封面图，下面书名、一行说明，最下面是可点的链接
+class TextbookCell: UITableViewCell {
+
+    let cover = UIImageView()
+    let titleLabel = UILabel()
+    let subLabel = UILabel()
+    let linkLabel = UILabel()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .none
+        let songB = UIFont(name: "Songti SC Bold", size: 18) ?? UIFont.boldSystemFont(ofSize: 18)
+        let song = UIFont(name: "Songti SC", size: 13) ?? UIFont.systemFont(ofSize: 13)
+
+        cover.contentMode = .scaleAspectFit
+        cover.backgroundColor = UIColor(white: 0.97, alpha: 1)
+        cover.layer.borderWidth = 1
+        cover.layer.borderColor = UIColor(white: 0.9, alpha: 1).cgColor
+
+        titleLabel.font = songB
+        titleLabel.textColor = UIColor(white: 0.1, alpha: 1)
+        subLabel.font = song
+        subLabel.textColor = UIColor(white: 0.45, alpha: 1)
+        subLabel.numberOfLines = 2
+        linkLabel.font = UIFont.systemFont(ofSize: 13)
+        linkLabel.textColor = UIColor(red: 0.0, green: 0.45, blue: 0.85, alpha: 1)
+        linkLabel.numberOfLines = 1
+
+        contentView.addSubview(cover)
+        contentView.addSubview(titleLabel)
+        contentView.addSubview(subLabel)
+        contentView.addSubview(linkLabel)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func setItem(_ it: TextbookItem) {
+        titleLabel.text = it.title
+        subLabel.text = it.sub
+        linkLabel.text = it.url.replacingOccurrences(of: "https://", with: "")
+        cover.image = nil
+        cover.tag = 0
+        guard let u = URL(string: it.image), !it.image.isEmpty else { return }
+        let cur = it.image
+        cover.accessibilityIdentifier = cur
+        URLSession.shared.dataTask(with: u) { data, _, _ in
+            guard let d = data, let img = UIImage(data: d) else { return }
+            DispatchQueue.main.async {
+                if self.cover.accessibilityIdentifier == cur { self.cover.image = img }
+            }
+        }.resume()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let w = contentView.bounds.width
+        let cw: CGFloat = 150, ch: CGFloat = 200
+        cover.frame = CGRect(x: (w - cw)/2, y: 12, width: cw, height: ch)
+        titleLabel.frame = CGRect(x: 20, y: ch + 22, width: w - 40, height: 24)
+        titleLabel.textAlignment = .center
+        subLabel.frame = CGRect(x: 20, y: ch + 48, width: w - 40, height: 20)
+        subLabel.textAlignment = .center
+        linkLabel.frame = CGRect(x: 20, y: ch + 72, width: w - 40, height: 20)
+        linkLabel.textAlignment = .center
+    }
+}
+
 class TextbookView: UITableViewController {
 
     private var items: [TextbookItem] = [
         TextbookItem(title: "Hand of Chinese",
-                     sub: "汉字先生 · 电子书（Kindle 版）",
-                     image: "",
-                     url: "https://www.amazon.com/s?k=Hand+of+Chinese",
-                     tag: "Kindle")
+                     sub: "Kindle 电子书 · 亚马逊",
+                     image: "https://aka.doubaocdn.com/s/Dj0ID6ax12",
+                     url: "https://www.amazon.com/dp/B0HKFP5Q9M",
+                     tag: "电子书")
     ]
 
     private let remoteURL = "http://www.xvqchinese.com/dsv2/textbook.json"
@@ -273,9 +339,9 @@ class TextbookView: UITableViewController {
         super.viewDidLoad()
         self.title = Lang("教材")
         self.view.backgroundColor = UIColor.white
-        tableView.rowHeight = 108
-        tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
-        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "tb")
+        tableView.rowHeight = 306
+        tableView.separatorStyle = .none
+        tableView.register(TextbookCell.self, forCellReuseIdentifier: "tb")
         loadRemote()
     }
 
@@ -304,28 +370,15 @@ class TextbookView: UITableViewController {
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { items.count }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "tb")
-        let it = items[indexPath.row]
-        cell.textLabel?.text = it.title
-        cell.textLabel?.font = UIFont(name: "Songti SC Bold", size: 17) ?? UIFont.boldSystemFont(ofSize: 17)
-        cell.detailTextLabel?.text = it.sub
-        cell.detailTextLabel?.font = UIFont(name: "Songti SC", size: 13)
-        cell.detailTextLabel?.textColor = UIColor(white: 0.5, alpha: 1)
-        cell.accessoryType = .disclosureIndicator
-        cell.imageView?.image = nil
-        if let u = URL(string: it.image), !it.image.isEmpty {
-            URLSession.shared.dataTask(with: u) { data, _, _ in
-                guard let d = data, let img = UIImage(data: d) else { return }
-                DispatchQueue.main.async { cell.imageView?.image = img; cell.setNeedsLayout() }
-            }.resume()
-        }
+        let cell = tableView.dequeueReusableCell(withIdentifier: "tb", for: indexPath) as! TextbookCell
+        cell.setItem(items[indexPath.row])
         return cell
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         let it = items[indexPath.row]
-        guard !it.url.isEmpty, let _ = URL(string: it.url) else { return }
+        guard !it.url.isEmpty else { return }
         self.hidesBottomBarWhenPushed = true
         let web = CommonWebView(url: it.url, title: it.title, scalesPage: true)
         self.navigationController?.pushViewController(web, animated: true)

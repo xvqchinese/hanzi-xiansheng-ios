@@ -366,7 +366,7 @@ class L1PayController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor.white
-        self.title = "解锁 \(level.name)"
+        self.title = level.name
 
         let w = view.bounds.width
         let head = UILabel(frame: CGRect(x: 20, y: 24, width: w - 40, height: 44))
