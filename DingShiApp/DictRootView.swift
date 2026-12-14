@@ -195,10 +195,17 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
         // 三分法：查一查是底部左 tab 的根页，必须保证底部 tab 栏可见，否则退不出去
         self.hidesBottomBarWhenPushed = false
         self.tabBarController?.tabBar.isHidden = false
-        // 兜底：保证左上角「返回」按钮始终存在（三分法后可能被其它入口覆盖）
+        // 兜底：保证左上角「返回」+「我的（账号）」按钮始终存在
         if self.backBtn != nil
         {
-            self.navigationItem.setLeftBarButtonItems([self.backBtn], animated: false)
+            if self.meBtn != nil
+            {
+                self.navigationItem.setLeftBarButtonItems([self.backBtn, self.meBtn], animated: false)
+            }
+            else
+            {
+                self.navigationItem.setLeftBarButtonItems([self.backBtn], animated: false)
+            }
         }
         self.searchBar.isHidden = false
         if self.cancelBtn.superview != nil

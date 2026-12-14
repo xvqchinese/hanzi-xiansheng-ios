@@ -253,4 +253,26 @@ class KeychainLogin
     {
         return UserDefaults(suiteName: suite)?.bool(forKey: "acctDone") ?? false
     }
+
+    /// 当前登录名：真实账号为 acctName，游客为空串
+    static func name() -> String
+    {
+        return UserDefaults(suiteName: suite)?.string(forKey: "acctName") ?? ""
+    }
+
+    static func kind() -> String
+    {
+        return UserDefaults(suiteName: suite)?.string(forKey: "acctKind") ?? ""
+    }
+
+    /// 退出登录：清掉账号信息，App 回到未登录状态（不退出到引导页）
+    static func clear()
+    {
+        let d = UserDefaults(suiteName: suite)
+        d?.removeObject(forKey: "acctId")
+        d?.removeObject(forKey: "acctName")
+        d?.removeObject(forKey: "acctKind")
+        d?.removeObject(forKey: "acctDone")
+        d?.synchronize()
+    }
 }

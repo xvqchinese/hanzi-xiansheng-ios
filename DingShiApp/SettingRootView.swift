@@ -11,6 +11,8 @@ import UIKit
 class SettingRootController: UITableViewController, UMSocialUIDelegate {
     
     let titles = [
+        ["100", "👤 账号"],
+        ["101", "🚪 退出登录"],
         ["0", Lang("✅如何开启“鼎氏输入法“？")],
         //["1", "日常短语"],
         //["2", "节日短语"],
@@ -34,6 +36,20 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
     
     let appKey = "57ad89d1e0f55a08ef0023e4"
     let appUrl = "http://www.xvqchinese.com/dsv2/txz/share.php?os=ios";
+
+    var registerNav : UINavigationController?
+
+    @objc func closeRegister()
+    {
+        self.registerNav?.dismiss(animated: true, completion: { self.tableView.reloadData() })
+    }
+
+    func alertMsg(_ m: String)
+    {
+        let a = UIAlertController(title: "提示", message: m, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "好", style: .default, handler: nil))
+        self.present(a, animated: true, completion: nil)
+    }
 
     
     override func viewDidLoad() {
@@ -88,6 +104,36 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         
         switch(cell!.tag)
         {
+        case 100: // 账号：登录 / 切换
+            let vc = RegisterView()
+            vc.onDone = { [weak self] in
+                self?.registerNav?.dismiss(animated: true, completion: nil)
+                self?.tableView.reloadData()
+            }
+            vc.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "返回", style: .plain, target: self, action: #selector(closeRegister))
+            let nav = TLNavigationController(rootViewController: vc)
+            nav.navigationBar.barTintColor = UIColor.white
+            nav.navigationBar.tintColor = UIColor.black
+            nav.modalPresentationStyle = .fullScreen
+            self.registerNav = nav
+            self.present(nav, animated: true, completion: nil)
+            break
+
+        case 101: // 退出登录
+            if !KeychainLogin.isDone()
+            {
+                self.alertMsg("当前未登录，无需退出")
+                break
+            }
+            let a = UIAlertController(title: "退出登录", message: "确定退出当前账号？本机统计与皮肤不受影响。", preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: "取消", style: .cancel, handler: nil))
+            a.addAction(UIAlertAction(title: "退出", style: .destructive, handler: { _ in
+                KeychainLogin.clear()
+                self.tableView.reloadData()
+            }))
+            self.present(a, animated: true, completion: nil)
+            break
+
         case 0:
             self.hidesBottomBarWhenPushed = true
             self.navigationController?.pushViewController(CommonWebView(url: "", title: Lang("help_title"), scalesPage: true), animated: true)
@@ -208,28 +254,45 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
     }
     
     
+    func rowText(_ t: [String]) -> String
+    {
+        switch Int(t[0]) ?? -1
+        {
+        case 100:
+            if KeychainLogin.isDone()
+            {
+                let n = KeychainLogin.name()
+                return "👤 账号：" + (n.isEmpty ? "游客（未登录）" : n) + "（点此登录/切换）"
+            }
+            return "👤 账号：未登录（点此登录）"
+        case 101:
+            return KeychainLogin.isDone() ? "🚪 退出登录" : "🚪 退出登录（当前未登录）"
+        default:
+            return t[1]
+        }
+    }
+
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell
     {
-        var cell: UITableViewCell? = tableView.dequeueReusableCell(withIdentifier: "Cell")
-        if cell == nil
+        let t = self.titles[indexPath.row]
+        let cell = tableView.dequeueReusableCell(withIdentifier: "Cell") ?? UITableViewCell(style: UITableViewCell.CellStyle.default, reuseIdentifier: "Cell")
+        cell.selectionStyle = UITableViewCell.SelectionStyle.default
+        var lbl: UILabel? = cell.contentView.subviews.first(where: { $0 is UILabel }) as? UILabel
+        if lbl == nil
         {
-            // no value
-            cell = UITableViewCell(style: UITableViewCell.CellStyle.default, reuseIdentifier: "Cell") as UITableViewCell
-            cell!.selectionStyle = UITableViewCell.SelectionStyle.default
-            let label = UILabel()
-            label.frame = CGRect(x: cell!.frame.height / 2, y: 0, width: 320, height: cell!.frame.height)
-            label.font = UIFont.boldSystemFont(ofSize: 16)
-            label.textColor = UIColor.black
-            label.backgroundColor = UIColor.clear
-            label.textAlignment = .left
-            label.isUserInteractionEnabled = false
-            label.text = self.titles[indexPath.row][1]
-            
-            cell!.tag = Int(self.titles[indexPath.row][0])!
-            cell!.contentView.addSubview(label)
+            let l = UILabel()
+            l.font = UIFont.boldSystemFont(ofSize: 16)
+            l.textColor = UIColor.black
+            l.backgroundColor = UIColor.clear
+            l.textAlignment = .left
+            l.isUserInteractionEnabled = false
+            cell.contentView.addSubview(l)
+            lbl = l
         }
-        
-        return cell!
+        lbl!.text = self.rowText(t)
+        lbl!.frame = CGRect(x: 20, y: 0, width: 340, height: 44)
+        cell.tag = Int(t[0]) ?? 0
+        return cell
     }
     
     
