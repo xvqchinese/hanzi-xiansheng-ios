@@ -551,7 +551,101 @@ class PersonalCenterView: UIViewController {
         box.addSubview(t)
         self.tipLabel = t
 
-        scroll.contentSize = CGSize(width: view.bounds.width, height: y + 120)
+        y += 96 + 12
+
+        // 键盘学到的词组（可用于查看与删除）
+        let words = PersonalCenterView.learnedWords()
+        let showN = min(words.count, 40)
+        let wordH = 74 + CGFloat(showN) * 40 + (words.count > showN ? 44 : 4)
+        let wc = card(y, height: wordH)
+        wc.addSubview(label("⌨️ 键盘学到的词组（" + String(words.count) + "）",
+                            CGRect(x: 16, y: 12, width: w - 32, height: 22), 16, true, UIColor(white: 0.1, alpha: 1)))
+        let wsub = words.isEmpty
+            ? "还没有学到新词组。用拼音连续打同一个词几次，键盘会自动记住。"
+            : "点右侧「删除」可去掉单条；需要批量管理点最下面一行。"
+        wc.addSubview(label(wsub, CGRect(x: 16, y: 38, width: w - 32, height: 30), 12, false, UIColor(white: 0.5, alpha: 1)))
+
+        var wy: CGFloat = 74
+        for i in 0..<showN {
+            let word = words[i]
+            wc.addSubview(label(word, CGRect(x: 16, y: wy, width: w - 100, height: 34), 15, false, UIColor(white: 0.2, alpha: 1)))
+            let del = UIButton(type: .system)
+            del.frame = CGRect(x: w - 88, y: wy + 2, width: 76, height: 30)
+            del.setTitle("删除", for: .normal)
+            del.setTitleColor(UIColor(red: 0.80, green: 0.20, blue: 0.15, alpha: 1), for: .normal)
+            del.titleLabel?.font = UIFont.systemFont(ofSize: 14)
+            del.tag = 1000 + i
+            del.addTarget(self, action: #selector(onDeleteWord(_:)), for: .touchUpInside)
+            wc.addSubview(del)
+            wy += 40
+        }
+        if words.count > showN {
+            let more = UIButton(type: .system)
+            more.frame = CGRect(x: 16, y: wy, width: w - 32, height: 40)
+            more.setTitle("还有 " + String(words.count - showN) + " 个，去管理页处理", for: .normal)
+            more.setTitleColor(UIColor(red: 0.10, green: 0.45, blue: 0.90, alpha: 1), for: .normal)
+            more.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
+            more.addTarget(self, action: #selector(onManageWords), for: .touchUpInside)
+            wc.addSubview(more)
+        }
+
+        y += wordH + 12
+        scroll.contentSize = CGSize(width: view.bounds.width, height: y + 40)
+    }
+
+    // MARK: - 键盘学到的词组（读写 App Group 的 learned_words.json）
+
+    static func learnedWords() -> [String]
+    {
+        guard let u = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.DWIME_DS")?.appendingPathComponent("learned_words.json"),
+              let d = try? Data(contentsOf: u),
+              let j = try? JSONSerialization.jsonObject(with: d) as? [String: String]
+        else { return [] }
+        // 拼音模式：key 不含大写字母；笔画模式的 key 含大写
+        var list = j.filter { !$0.key.contains(where: { $0.isUppercase }) }.map { $0.value }
+        var seen = Set<String>()
+        var out: [String] = []
+        for v in list.sorted() {
+            var x = v
+            let n = x.count
+            if n % 2 == 0, n >= 4 { let h = String(x.prefix(n / 2)); if h + h == x { x = h } }
+            if seen.contains(x) { continue }
+            seen.insert(x)
+            out.append(x)
+        }
+        let all = Set(out)
+        out = out.filter { it in !all.contains { o in o.count > it.count && o.hasPrefix(it) } }
+        return out
+    }
+
+    static func removeWord(_ word: String)
+    {
+        let g = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.DWIME_DS")
+        for name in ["learned_words.json", "user_word_ini.json"]
+        {
+            if let u = g?.appendingPathComponent(name),
+               let d = try? Data(contentsOf: u),
+               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: String]
+            {
+                var j = obj
+                for k in j.filter({ $0.value == word }).map({ $0.key }) { j.removeValue(forKey: k) }
+                if let nd = try? JSONSerialization.data(withJSONObject: j, options: []) { try? nd.write(to: u) }
+            }
+        }
+    }
+
+    @objc func onDeleteWord(_ sender: UIButton)
+    {
+        let words = PersonalCenterView.learnedWords()
+        let idx = sender.tag - 1000
+        guard idx >= 0, idx < words.count else { return }
+        PersonalCenterView.removeWord(words[idx])
+        rebuild()
+    }
+
+    @objc func onManageWords()
+    {
+        self.navigationController?.pushViewController(UserViewController(), animated: true)
     }
 
     @objc func onLogin() {
