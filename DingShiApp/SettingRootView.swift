@@ -12,8 +12,6 @@ import StoreKit
 class SettingRootController: UITableViewController, UMSocialUIDelegate {
     
     let titles = [
-        ["100", "👤 账号"],
-        ["101", "🚪 退出登录"],
         ["0", Lang("✅如何开启“鼎氏输入法“？")],
         //["1", "日常短语"],
         //["2", "节日短语"],
@@ -89,41 +87,68 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
     }
     
     
+    override func numberOfSections(in tableView: UITableView) -> Int
+    {
+        return 2
+    }
+
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int
     {
+        if section == 0 { return 1 }
         if loadStringFileFromGroup("eLog.txt") != nil
         {
             return self.titles.count
         }
         return self.titles.count - 1
     }
-    
+
+    func rowText(_ t: [String]) -> String
+    {
+        switch Int(t[0]) ?? -1
+        {
+        case 100:
+            let n = KeychainLogin.name()
+            let who = (KeychainLogin.isDone() && !n.isEmpty) ? n : (KeychainLogin.isDone() ? "游客（未登录）" : "未登录")
+            return "👤 个人中心：" + who + " · 已解锁 " + String(L1Store.unlockedChars()) + " 字"
+        default:
+            return t[1]
+        }
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell
+    {
+        let cell = UITableViewCell(style: UITableViewCell.CellStyle.default, reuseIdentifier: nil)
+        cell.selectionStyle = UITableViewCell.SelectionStyle.default
+        cell.textLabel?.font = UIFont.boldSystemFont(ofSize: 16)
+        cell.textLabel?.textColor = UIColor.black
+        cell.textLabel?.numberOfLines = 0
+        if indexPath.section == 0
+        {
+            cell.textLabel?.text = self.rowText(["100", "👤 个人中心"])
+            cell.tag = 100
+        }
+        else
+        {
+            let t = self.titles[indexPath.row]
+            cell.textLabel?.text = self.rowText(t)
+            cell.tag = Int(t[0]) ?? 0
+        }
+        return cell
+    }
+
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath)
     {
         let cell = tableView.cellForRow(at: indexPath)
         cell?.isSelected = false
-        
+
+        if indexPath.section == 0
+        {
+            self.navigationController?.pushViewController(PersonalCenterView(), animated: true)
+            return
+        }
+
         switch(cell!.tag)
         {
-        case 100: // 个人中心：账号 + 付费情况
-            self.navigationController?.pushViewController(PersonalCenterView(), animated: true)
-            break
-
-        case 101: // 退出登录
-            if !KeychainLogin.isDone()
-            {
-                self.alertMsg("当前未登录，无需退出")
-                break
-            }
-            let a = UIAlertController(title: "退出登录", message: "确定退出当前账号？本机统计与皮肤不受影响。", preferredStyle: .alert)
-            a.addAction(UIAlertAction(title: "取消", style: .cancel, handler: nil))
-            a.addAction(UIAlertAction(title: "退出", style: .destructive, handler: { _ in
-                KeychainLogin.clear()
-                self.tableView.reloadData()
-            }))
-            self.present(a, animated: true, completion: nil)
-            break
-
         case 0:
             self.hidesBottomBarWhenPushed = true
             self.navigationController?.pushViewController(CommonWebView(url: "", title: Lang("help_title"), scalesPage: true), animated: true)
@@ -246,43 +271,6 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
     }
     
     
-    func rowText(_ t: [String]) -> String
-    {
-        switch Int(t[0]) ?? -1
-        {
-        case 100:
-            let n = KeychainLogin.name()
-            let who = (KeychainLogin.isDone() && !n.isEmpty) ? n : (KeychainLogin.isDone() ? "游客（未登录）" : "未登录")
-            return "👤 个人中心：" + who + " · 已解锁 " + String(L1Store.unlockedChars()) + " 字"
-        case 101:
-            return KeychainLogin.isDone() ? "🚪 退出登录" : "🚪 退出登录（当前未登录）"
-        default:
-            return t[1]
-        }
-    }
-
-    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell
-    {
-        let t = self.titles[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: "Cell") ?? UITableViewCell(style: UITableViewCell.CellStyle.default, reuseIdentifier: "Cell")
-        cell.selectionStyle = UITableViewCell.SelectionStyle.default
-        var lbl: UILabel? = cell.contentView.subviews.first(where: { $0 is UILabel }) as? UILabel
-        if lbl == nil
-        {
-            let l = UILabel()
-            l.font = UIFont.boldSystemFont(ofSize: 16)
-            l.textColor = UIColor.black
-            l.backgroundColor = UIColor.clear
-            l.textAlignment = .left
-            l.isUserInteractionEnabled = false
-            cell.contentView.addSubview(l)
-            lbl = l
-        }
-        lbl!.text = self.rowText(t)
-        lbl!.frame = CGRect(x: 20, y: 0, width: 340, height: 44)
-        cell.tag = Int(t[0]) ?? 0
-        return cell
-    }
     
     
     
