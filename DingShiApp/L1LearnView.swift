@@ -468,27 +468,40 @@ class L1PayController: UIViewController {
     private func loadPrice() {
         if #available(iOS 15.0, *) {
             Task { @MainActor in
-                do {
-                    let ids = [L1Store.productID(level.level)]
-                    let products = try await Product.products(for: ids)
-                    if let p = products.first {
-                        priceLabel.text = p.displayPrice
-                        buyBtn.isEnabled = true
-                    } else {
-                        priceLabel.text = "价格待上架"
-                        buyBtn.isEnabled = false
-                        statusLabel.text = "内购商品尚未在 App Store Connect 上架，暂不可购买。"
-                    }
-                } catch {
-                    priceLabel.text = "价格待上架"
-                    buyBtn.isEnabled = false
-                    statusLabel.text = "读取商品失败：\(error.localizedDescription)"
-                }
+                await fetchPrice(retry: 2)
             }
         } else {
-            priceLabel.text = "价格待上架"
+            priceLabel.text = "需要 iOS 15 以上"
             buyBtn.isEnabled = false
         }
+    }
+
+    @available(iOS 15.0, *)
+    @MainActor
+    private func fetchPrice(retry: Int) async {
+        var lastError: Error? = nil
+        var attempts = retry + 1
+        while attempts > 0 {
+            do {
+                let products = try await Product.products(for: [L1Store.productID(level.level)])
+                if let p = products.first {
+                    priceLabel.text = p.displayPrice
+                    buyBtn.isEnabled = true
+                    statusLabel.text = ""
+                    return
+                }
+                lastError = nil
+            } catch {
+                lastError = error
+            }
+            attempts -= 1
+            if attempts > 0 {
+                try? await Task.sleep(nanoseconds: 800_000_000)
+            }
+        }
+        priceLabel.text = "点此重试"
+        buyBtn.isEnabled = true
+        statusLabel.text = (lastError == nil) ? "价格暂未加载，点此重试。" : "网络连接失败，点此重试。"
     }
 
     @objc func tapBuy() {
@@ -500,8 +513,9 @@ class L1PayController: UIViewController {
             do {
                 let products = try await Product.products(for: [L1Store.productID(level.level)])
                 guard let product = products.first else {
-                    statusLabel.text = "商品不存在，请稍后再试。"
+                    statusLabel.text = "价格暂未加载，正在重试…"
                     buyBtn.isEnabled = true
+                    await fetchPrice(retry: 1)
                     return
                 }
                 let result = try await product.purchase()
