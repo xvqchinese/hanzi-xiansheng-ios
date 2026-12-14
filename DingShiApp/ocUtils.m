@@ -223,44 +223,80 @@ extern const char * gSkAry[];
     CGContextRef ctx = UIGraphicsGetCurrentContext();
 
     // 已写笔画索引
-    // 支持「一笔多轮廓」：串元素写成 13+5 表示这一笔同时画轮廓 13 与 5
-    NSMutableArray *doneIdx = [NSMutableArray array];
+    // 支持两种写法：
+    //   13+5  一笔同时画轮廓 13 与 5
+    //   5t / 5b  同一轮廓只画上半 / 下半（用于楷体里「折」和「捺」被画成一根连笔的字，
+    //            如 贬、眨、芝，让动画能按笔顺分两步点亮）
+    NSMutableArray *doneKeys = [NSMutableArray array];
     for (CFIndex i = 0; i <= flashIndex && skAry != nil && i < (CFIndex)[skAry count]; i++)
     {
         NSString *spec = [[skAry objectAtIndex:i] description];
         for (NSString *part in [spec componentsSeparatedByString:@"+"])
         {
             if (part.length == 0) continue;
-            NSInteger idx = [part integerValue] - 1;
-            if (idx >= 0 && ![doneIdx containsObject:@(idx)]) [doneIdx addObject:@(idx)];
+            NSString *body = part;
+            NSString *half = nil;
+            NSString *last = [part substringFromIndex:part.length - 1];
+            if ([last isEqualToString:@"t"] || [last isEqualToString:@"b"])
+            {
+                half = last;
+                body = [part substringToIndex:part.length - 1];
+            }
+            NSInteger idx = [body integerValue] - 1;
+            if (idx < 0) continue;
+            NSString *key = half ? [NSString stringWithFormat:@"%ld|%@", (long)idx, half]
+                                 : [NSString stringWithFormat:@"%ld", (long)idx];
+            if (![doneKeys containsObject:key]) [doneKeys addObject:key];
         }
     }
 
-    // 全部轮廓：白色细线
+    // 已被整条点亮的轮廓，以及上下两半都点亮的轮廓（这两种都不再需要白描）
+    NSMutableArray *fullIdx = [NSMutableArray array];
+    for (NSString *key in doneKeys)
+    {
+        NSInteger idx = [[[key componentsSeparatedByString:@"|"] objectAtIndex:0] integerValue];
+        if (![fullIdx containsObject:@(idx)]) [fullIdx addObject:@(idx)];
+    }
+
+    // 全部轮廓：白色细线（被整条点亮、或上下两半都点亮的轮廓跳过）
     CGContextSetLineCap(ctx, kCGLineCapRound);
     CGContextSetShouldAntialias(ctx, true);
     CGContextSetLineWidth(ctx, MAX(1.0, side * 0.006));
     CGContextSetRGBStrokeColor(ctx, 1, 1, 1, 0.45);
     for (CFIndex i = 0; i < (CFIndex)[pathAry count]; i++)
     {
-        if ([doneIdx containsObject:@(i)]) continue;
+        if ([fullIdx containsObject:@(i)]) continue;
         CGMutablePathRef p = (__bridge CGMutablePathRef)([pathAry objectAtIndex:i]);
         CGContextAddPath(ctx, p);
     }
     CGContextStrokePath(ctx);
 
-    // 已写笔画：白色实心
+    // 已写笔画：白色实心（带 t/b 的只填该轮廓的上半/下半）
     CGContextSetRGBFillColor(ctx, 1, 1, 1, 1);
-    for (NSNumber *n in doneIdx)
+    for (NSString *key in doneKeys)
     {
-        NSInteger idx = [n integerValue];
-        if (idx < (NSInteger)[pathAry count])
+        NSArray *kp = [key componentsSeparatedByString:@"|"];
+        NSInteger idx = [[kp objectAtIndex:0] integerValue];
+        if (idx < 0 || idx >= (NSInteger)[pathAry count]) continue;
+        CGMutablePathRef p = (__bridge CGMutablePathRef)([pathAry objectAtIndex:idx]);
+        if (kp.count < 2)
         {
-            CGMutablePathRef p = (__bridge CGMutablePathRef)([pathAry objectAtIndex:idx]);
             CGContextAddPath(ctx, p);
+            CGContextFillPath(ctx);
+            continue;
         }
+        NSString *half = [kp objectAtIndex:1];
+        CGRect pb = CGPathGetPathBoundingBox(p);
+        CGFloat midY = CGRectGetMidY(pb);
+        CGRect clip = [half isEqualToString:@"t"]
+            ? CGRectMake(pb.origin.x - 2, pb.origin.y - 2, pb.size.width + 4, pb.size.height / 2 + 2)
+            : CGRectMake(pb.origin.x - 2, midY, pb.size.width + 4, pb.size.height / 2 + 2);
+        CGContextSaveGState(ctx);
+        CGContextClipToRect(ctx, clip);
+        CGContextAddPath(ctx, p);
+        CGContextFillPath(ctx);
+        CGContextRestoreGState(ctx);
     }
-    CGContextFillPath(ctx);
 
     for (CFIndex i = 0; i < (CFIndex)[pathAry count]; i++)
     {
