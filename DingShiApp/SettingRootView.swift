@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import StoreKit
 
 class SettingRootController: UITableViewController, UMSocialUIDelegate {
     
@@ -104,19 +105,8 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         
         switch(cell!.tag)
         {
-        case 100: // 账号：登录 / 切换
-            let vc = RegisterView()
-            vc.onDone = { [weak self] in
-                self?.registerNav?.dismiss(animated: true, completion: nil)
-                self?.tableView.reloadData()
-            }
-            vc.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "返回", style: .plain, target: self, action: #selector(closeRegister))
-            let nav = TLNavigationController(rootViewController: vc)
-            nav.navigationBar.barTintColor = UIColor.white
-            nav.navigationBar.tintColor = UIColor.black
-            nav.modalPresentationStyle = .fullScreen
-            self.registerNav = nav
-            self.present(nav, animated: true, completion: nil)
+        case 100: // 个人中心：账号 + 付费情况
+            self.navigationController?.pushViewController(PersonalCenterView(), animated: true)
             break
 
         case 101: // 退出登录
@@ -259,12 +249,9 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         switch Int(t[0]) ?? -1
         {
         case 100:
-            if KeychainLogin.isDone()
-            {
-                let n = KeychainLogin.name()
-                return "👤 账号：" + (n.isEmpty ? "游客（未登录）" : n) + "（点此登录/切换）"
-            }
-            return "👤 账号：未登录（点此登录）"
+            let n = KeychainLogin.name()
+            let who = (KeychainLogin.isDone() && !n.isEmpty) ? n : (KeychainLogin.isDone() ? "游客（未登录）" : "未登录")
+            return "👤 个人中心：" + who + " · 已解锁 " + String(L1Store.unlockedChars()) + " 字"
         case 101:
             return KeychainLogin.isDone() ? "🚪 退出登录" : "🚪 退出登录（当前未登录）"
         default:
@@ -445,5 +432,186 @@ class TextbookView: UITableViewController {
         self.hidesBottomBarWhenPushed = true
         let web = CommonWebView(url: it.url, title: it.title, scalesPage: true)
         self.navigationController?.pushViewController(web, animated: true)
+    }
+}
+
+// MARK: - 个人中心（账号与付费）
+
+class PersonalCenterView: UIViewController {
+
+    static let prices: [Int: Int] = [2: 6, 3: 12, 4: 18, 5: 25, 6: 30, 7: 38, 8: 45, 9: 58]
+
+    let scroll = UIScrollView()
+    var tipLabel: UILabel!
+    var regNav: UINavigationController?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(white: 0.95, alpha: 1)
+        self.title = "个人中心"
+        scroll.frame = view.bounds
+        scroll.alwaysBounceVertical = true
+        scroll.backgroundColor = UIColor(white: 0.95, alpha: 1)
+        view.addSubview(scroll)
+        rebuild()
+    }
+
+    func card(_ y: CGFloat, height: CGFloat) -> UIView {
+        let c = UIView(frame: CGRect(x: 12, y: y, width: view.bounds.width - 24, height: height))
+        c.backgroundColor = UIColor.white
+        c.layer.cornerRadius = 10
+        scroll.addSubview(c)
+        return c
+    }
+
+    func label(_ text: String, _ frame: CGRect, _ size: CGFloat, _ bold: Bool, _ color: UIColor) -> UILabel {
+        let l = UILabel(frame: frame)
+        l.text = text
+        l.font = UIFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular)
+        l.textColor = color
+        l.numberOfLines = 0
+        return l
+    }
+
+    func rebuild() {
+        for v in scroll.subviews { v.removeFromSuperview() }
+        let w = view.bounds.width - 24
+        var y: CGFloat = 12
+
+        // 账号卡
+        let acc = card(y, height: 132)
+        let name = KeychainLogin.name()
+        let logged = KeychainLogin.isDone() && !name.isEmpty
+        let shown = logged ? name : (KeychainLogin.isDone() ? "游客（未登录）" : "未登录")
+        acc.addSubview(label(shown, CGRect(x: 16, y: 14, width: w - 32, height: 26), 19, true, UIColor(white: 0.1, alpha: 1)))
+        var sub = "未登录 · 学习记录仅存本机"
+        if logged {
+            let k = KeychainLogin.kind()
+            let kk = k == "apple" ? "Apple 账号" : (k.isEmpty ? "已登录" : k)
+            sub = kk + " · 学习记录随账号同步"
+        }
+        acc.addSubview(label(sub, CGRect(x: 16, y: 42, width: w - 32, height: 20), 13, false, UIColor(white: 0.45, alpha: 1)))
+
+        let btnLogin = UIButton(type: .system)
+        btnLogin.frame = CGRect(x: 16, y: 76, width: (w - 44) / 2, height: 40)
+        btnLogin.setTitle(logged ? "切换账号" : "登录 / 注册", for: .normal)
+        btnLogin.setTitleColor(UIColor.white, for: .normal)
+        btnLogin.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .medium)
+        btnLogin.backgroundColor = UIColor(red: 0.10, green: 0.45, blue: 0.90, alpha: 1)
+        btnLogin.layer.cornerRadius = 8
+        btnLogin.addTarget(self, action: #selector(onLogin), for: .touchUpInside)
+        acc.addSubview(btnLogin)
+
+        let btnOut = UIButton(type: .system)
+        btnOut.frame = CGRect(x: 28 + (w - 44) / 2, y: 76, width: (w - 44) / 2, height: 40)
+        btnOut.setTitle("退出登录", for: .normal)
+        btnOut.setTitleColor(UIColor(white: 0.3, alpha: 1), for: .normal)
+        btnOut.titleLabel?.font = UIFont.systemFont(ofSize: 15)
+        btnOut.layer.cornerRadius = 8
+        btnOut.layer.borderWidth = 1
+        btnOut.layer.borderColor = UIColor(white: 0.85, alpha: 1).cgColor
+        btnOut.addTarget(self, action: #selector(onLogout), for: .touchUpInside)
+        btnOut.isEnabled = KeychainLogin.isDone()
+        btnOut.alpha = btnOut.isEnabled ? 1 : 0.4
+        acc.addSubview(btnOut)
+
+        y += 144
+
+        // 付费卡
+        let lv = L1Store.unlockedLevels()
+        let chars = L1Store.unlockedChars()
+        let paid = lv.filter { $0 > 1 }
+        let payH: CGFloat = 96 + CGFloat(L1Levels.all.count) * 30
+        let pay = card(y, height: payH)
+        pay.addSubview(label("付费情况", CGRect(x: 16, y: 12, width: w - 32, height: 22), 16, true, UIColor(white: 0.1, alpha: 1)))
+        let head = paid.isEmpty ? "尚未解锁付费课程，当前可用 300 字（A 级免费体验）"
+            : "已解锁 \(paid.count) 个级别，累计可用 \(chars) 字"
+        pay.addSubview(label(head, CGRect(x: 16, y: 38, width: w - 32, height: 40), 13, false, UIColor(white: 0.35, alpha: 1)))
+
+        var ry: CGFloat = 84
+        for l in L1Levels.all {
+            let locked = !L1Store.isUnlocked(l.level)
+            let price: String = l.level == 1 ? "免费体验" : ("¥" + String(PersonalCenterView.prices[l.level] ?? 0))
+            let mark = locked ? "未解锁" : "已解锁"
+            let color = locked ? UIColor(white: 0.6, alpha: 1) : UIColor(red: 0.10, green: 0.50, blue: 0.25, alpha: 1)
+            pay.addSubview(label(l.name + "　" + "\(l.charsTotal)" + " 字　" + price,
+                                CGRect(x: 16, y: ry, width: w - 120, height: 22), 14, false, UIColor(white: 0.2, alpha: 1)))
+            let m = label(mark, CGRect(x: w - 92, y: ry, width: 76, height: 22), 13, false, color)
+            m.textAlignment = .right
+            pay.addSubview(m)
+            ry += 30
+        }
+
+        y += payH + 12
+
+        // 恢复购买
+        let box = card(y, height: 96)
+        let r = UIButton(type: .system)
+        r.frame = CGRect(x: 16, y: 12, width: w - 32, height: 42)
+        r.setTitle("恢复购买", for: .normal)
+        r.setTitleColor(UIColor(white: 0.15, alpha: 1), for: .normal)
+        r.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .medium)
+        r.layer.cornerRadius = 8
+        r.layer.borderWidth = 1
+        r.layer.borderColor = UIColor(white: 0.85, alpha: 1).cgColor
+        r.addTarget(self, action: #selector(onRestore), for: .touchUpInside)
+        box.addSubview(r)
+        let t = label("换手机或重装后，点此把 Apple ID 已购买的级别恢复回来。",
+                      CGRect(x: 16, y: 60, width: w - 32, height: 32), 12, false, UIColor(white: 0.5, alpha: 1))
+        box.addSubview(t)
+        self.tipLabel = t
+
+        scroll.contentSize = CGSize(width: view.bounds.width, height: y + 120)
+    }
+
+    @objc func onLogin() {
+        let vc = RegisterView()
+        vc.onDone = { [weak self] in
+            self?.regNav?.dismiss(animated: true, completion: { self?.rebuild() })
+        }
+        vc.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "返回", style: .plain, target: self, action: #selector(closeReg))
+        let nav = UINavigationController(rootViewController: vc)
+        nav.navigationBar.barTintColor = UIColor.white
+        nav.navigationBar.tintColor = UIColor.black
+        nav.modalPresentationStyle = .fullScreen
+        self.regNav = nav
+        present(nav, animated: true, completion: nil)
+    }
+
+    @objc func closeReg() {
+        self.regNav?.dismiss(animated: true, completion: { self.rebuild() })
+    }
+
+    @objc func onLogout() {
+        if !KeychainLogin.isDone() {
+            return
+        }
+        let a = UIAlertController(title: "退出登录", message: "确定退出当前账号？本机学习记录不受影响。", preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "取消", style: .cancel, handler: nil))
+        a.addAction(UIAlertAction(title: "退出", style: .destructive, handler: { _ in
+            KeychainLogin.clear()
+            DispatchQueue.main.async { self.rebuild() }
+        }))
+        present(a, animated: true, completion: nil)
+    }
+
+    @objc func onRestore() {
+        if #available(iOS 15.0, *) {
+            tipLabel.text = "正在与 App Store 同步…"
+            Task { @MainActor in
+                try? await AppStore.sync()
+                var ids = Set<String>()
+                for await r in Transaction.currentEntitlements {
+                    if case .verified(let t) = r { ids.insert(t.productID) }
+                }
+                for l in L1Levels.all where ids.contains(L1Store.productID(l.level)) {
+                    L1Store.unlock(l.level)
+                }
+                self.rebuild()
+                self.tipLabel.text = "同步完成：当前已解锁 \(L1Store.unlockedChars()) 字。"
+            }
+        } else {
+            tipLabel.text = "当前系统版本不支持恢复购买，请升级 iOS。"
+        }
     }
 }

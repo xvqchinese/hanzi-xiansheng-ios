@@ -402,6 +402,20 @@ enum L1Store {
             UserDefaults.standard.set(set, forKey: kUnlocked)
         }
     }
+
+    /// 个人中心用：已解锁的全部等级（含 A 级免费）
+    static func unlockedLevels() -> [Int] {
+        var s: [Int] = [1]
+        let arr = UserDefaults.standard.array(forKey: kUnlocked) as? [Int] ?? []
+        s += arr.filter { $0 > 1 }
+        return Array(Set(s)).sorted()
+    }
+
+    /// 个人中心用：已解锁的最高累计字数
+    static func unlockedChars() -> Int {
+        let lv = unlockedLevels()
+        return L1Levels.all.filter { lv.contains($0.level) }.map { $0.charsTotal }.max() ?? 300
+    }
 }
 
 class L1PayController: UIViewController {
