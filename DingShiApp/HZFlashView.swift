@@ -142,7 +142,8 @@ class HZFlashView: UIView
         // 安卓行为：笔画一到就发声，不需要任何开关
         // 注意：笔序串可能带 t/b 后缀（5t=该轮廓上半、5b=下半），取笔画编号时要去掉
         let rawSpec = ary[self.currentSKIndex]
-        let skCore = (rawSpec.hasSuffix("t") || rawSpec.hasSuffix("b")) ? String(rawSpec.dropLast()) : rawSpec
+        let skCore = (rawSpec.hasSuffix("t") || rawSpec.hasSuffix("b")
+                      || rawSpec.hasSuffix("l") || rawSpec.hasSuffix("r")) ? String(rawSpec.dropLast()) : rawSpec
         let sk = skCore.uppercased()
         // 先按“鼎氏笔画字母”取本笔读音（最准：来源服务器 dict_sk 全量表）
         var tune: String? = nil

@@ -237,7 +237,8 @@ extern const char * gSkAry[];
             NSString *body = part;
             NSString *half = nil;
             NSString *last = [part substringFromIndex:part.length - 1];
-            if ([last isEqualToString:@"t"] || [last isEqualToString:@"b"])
+            if ([last isEqualToString:@"t"] || [last isEqualToString:@"b"]
+                || [last isEqualToString:@"l"] || [last isEqualToString:@"r"])
             {
                 half = last;
                 body = [part substringToIndex:part.length - 1];
@@ -262,7 +263,7 @@ extern const char * gSkAry[];
         {
             if (![fullIdx containsObject:@(idx)]) [fullIdx addObject:@(idx)];
         }
-        else if ([[kp objectAtIndex:1] isEqualToString:@"t"])
+        else if ([[kp objectAtIndex:1] isEqualToString:@"t"] || [[kp objectAtIndex:1] isEqualToString:@"l"])
         {
             if (![tIdx containsObject:@(idx)]) [tIdx addObject:@(idx)];
         }
@@ -306,9 +307,24 @@ extern const char * gSkAry[];
         NSString *half = [kp objectAtIndex:1];
         CGRect pb = CGPathGetPathBoundingBox(p);
         CGFloat midY = CGRectGetMidY(pb);
-        CGRect clip = [half isEqualToString:@"t"]
-            ? CGRectMake(pb.origin.x - 2, pb.origin.y - 2, pb.size.width + 4, pb.size.height / 2 + 2)
-            : CGRectMake(pb.origin.x - 2, midY, pb.size.width + 4, pb.size.height / 2 + 2);
+        CGFloat midX = CGRectGetMidX(pb);
+        CGRect clip;
+        if ([half isEqualToString:@"t"])
+        {
+            clip = CGRectMake(pb.origin.x - 2, pb.origin.y - 2, pb.size.width + 4, pb.size.height / 2 + 2);
+        }
+        else if ([half isEqualToString:@"b"])
+        {
+            clip = CGRectMake(pb.origin.x - 2, midY, pb.size.width + 4, pb.size.height / 2 + 2);
+        }
+        else if ([half isEqualToString:@"l"])
+        {
+            clip = CGRectMake(pb.origin.x - 2, pb.origin.y - 2, pb.size.width / 2 + 2, pb.size.height + 4);
+        }
+        else
+        {
+            clip = CGRectMake(midX, pb.origin.y - 2, pb.size.width / 2 + 2, pb.size.height + 4);
+        }
         CGContextSaveGState(ctx);
         CGContextClipToRect(ctx, clip);
         CGContextAddPath(ctx, p);
