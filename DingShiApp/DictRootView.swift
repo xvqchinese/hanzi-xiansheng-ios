@@ -47,7 +47,7 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
         super.viewDidLoad()
         
         self.hidesBottomBarWhenPushed = false
-        self.navigationItem.title = Lang("鼎氏词典")
+        self.navigationItem.title = Lang("查一查")
         
         if (true)
         {

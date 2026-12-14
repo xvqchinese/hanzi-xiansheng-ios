@@ -8,14 +8,15 @@
 
 import UIKit
 
+// 三分法：查一查 | 拆一拆 | 打一打，中间默认进拆一拆；设置做成左上角按钮
 class XFMAppViewController: UITabBarController {
     
     var navDict: UINavigationController?
-    var navTran: UINavigationController?
     var navKejian: UINavigationController?
-    var navSetting: UINavigationController?
+    var navTran: UINavigationController?
     
     var settingRoot : SettingRootController?
+    var settingNav: UINavigationController?
     var tranRoot: TranRootController?
     var dictRoot: DictRootController?
     var keJianRoot: L1HomeController?
@@ -29,33 +30,62 @@ class XFMAppViewController: UITabBarController {
         self.tabBar.backgroundColor = UIColor(red: 239.0/255.0, green: 239.0/255.0, blue: 244.0/255.0, alpha: 1.0)
         self.tabBar.tintColor = UIColor(red: 2.0/255.0, green: 187.0/255.0, blue: 0.0/255.0, alpha: 1.0)
 
+        // 左：查一查
         self.dictRoot = DictRootController()
-        self.dictRoot?.tabBarItem.title = Lang("词典")
+        self.dictRoot?.tabBarItem.title = Lang("查一查")
         self.dictRoot?.tabBarItem.image = UIImage(named: "tabbar_mainframe")
         self.dictRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_mainframeHL")
         self.navDict = TLNavigationController(rootViewController: self.dictRoot!)
 
-        self.tranRoot = TranRootController()
-        self.tranRoot?.tabBarItem.title = Lang("翻译")
-        self.tranRoot?.tabBarItem.image = UIImage(named: "tabbar_contacts")
-        self.tranRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_contactsHL")
-        self.navTran = TLNavigationController(rootViewController: self.tranRoot!)
-
+        // 中：拆一拆
         self.keJianRoot = L1HomeController()
-        self.keJianRoot?.tabBarItem.title = Lang("学院")
+        self.keJianRoot?.tabBarItem.title = Lang("拆一拆")
         self.keJianRoot?.tabBarItem.image = UIImage(named: "tabbar_discover")
         self.keJianRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_discoverHL")
         self.navKejian = TLNavigationController(rootViewController: self.keJianRoot!)
 
-        self.settingRoot = SettingRootController()
-        self.settingRoot?.tabBarItem.title = Lang("设置")
-        self.settingRoot?.tabBarItem.image = UIImage(named: "tabbar_setting")
-        self.settingRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_settingHL")
-        self.navSetting = TLNavigationController(rootViewController: self.settingRoot!)
-        
-        //self.setViewControllers([self.navDict!, self.navTran!, /*self.navKejian!, */self.navSetting!], animated: false)
-        self.setViewControllers([self.navSetting!, self.navDict!, self.navTran!, self.navKejian!], animated: false)
+        // 右：打一打
+        self.tranRoot = TranRootController()
+        self.tranRoot?.tabBarItem.title = Lang("打一打")
+        self.tranRoot?.tabBarItem.image = UIImage(named: "tabbar_contacts")
+        self.tranRoot?.tabBarItem.selectedImage = UIImage(named: "tabbar_contactsHL")
+        self.navTran = TLNavigationController(rootViewController: self.tranRoot!)
+
+        self.setViewControllers([self.navDict!, self.navKejian!, self.navTran!], animated: false)
+        self.selectedIndex = 1
+
+        installSettingButton()
         startKbRequestPolling()
+    }
+
+    // 设置按钮：放在拆一拆页左上角
+    func installSettingButton()
+    {
+        let btn = UIButton(type: .system)
+        btn.setTitle(Lang("设置"), for: .normal)
+        btn.titleLabel?.font = UIFont.systemFont(ofSize: 15)
+        btn.setTitleColor(UIColor(white: 0.2, alpha: 1.0), for: .normal)
+        btn.addTarget(self, action: #selector(openSettings), for: .touchUpInside)
+        btn.sizeToFit()
+        let item = UIBarButtonItem(customView: btn)
+        self.keJianRoot?.navigationItem.leftBarButtonItem = item
+    }
+
+    @objc func openSettings()
+    {
+        if self.settingRoot == nil {
+            self.settingRoot = SettingRootController()
+        }
+        if self.settingNav == nil {
+            self.settingNav = TLNavigationController(rootViewController: self.settingRoot!)
+            self.settingNav?.modalPresentationStyle = .fullScreen
+        }
+        present(self.settingNav!, animated: true, completion: nil)
+    }
+
+    @objc func closeSettings()
+    {
+        self.settingNav?.dismiss(animated: true, completion: nil)
     }
 
     // 键盘扩展打不开自定义 URL，改由 App Group 传请求：键盘写、App 轮询
@@ -73,9 +103,9 @@ class XFMAppViewController: UITabBarController {
             self.kbLastReq = req
             let parts = req.components(separatedBy: ":")
             if parts.count >= 2 && parts[0] == "setting" {
-                self.selectedIndex = 0
+                self.openSettings()
             } else if parts.count >= 3 && parts[0] == "dict" {
-                self.selectedIndex = 1
+                self.selectedIndex = 0
                 let word = parts[1]
                 if let dr = self.dictRoot {
                     dr.searchBar.text = word
@@ -94,7 +124,7 @@ class XFMAppViewController: UITabBarController {
     
     func gotoSetting()
     {
-        self.selectedIndex = 2
+        openSettings()
     }
     
     func gotoDict(_ word:String)

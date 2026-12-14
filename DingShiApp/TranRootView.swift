@@ -48,7 +48,7 @@ class TranRootController: UIViewController, SINavigationMenuDelegate, UITextView
             ])
         
         //self.hidesBottomBarWhenPushed = false
-        self.navigationItem.title = Lang("翻译")
+        self.navigationItem.title = Lang("打一打")
         // 顶栏统一白底黑字（否则按钮为白色，看不见）
         if #available(iOS 13.0, *) {
             let ap = UINavigationBarAppearance()

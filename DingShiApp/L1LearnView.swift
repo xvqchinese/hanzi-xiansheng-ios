@@ -82,7 +82,7 @@ class L1HomeController: UIViewController, UITableViewDelegate, UITableViewDataSo
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        self.title = Lang("学院")
+        self.title = Lang("拆一拆")
         self.view.backgroundColor = UIColor.white
 
         table = UITableView(frame: view.bounds, style: .plain)
