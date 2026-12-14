@@ -172,12 +172,14 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         case 81:    // online 说明书
             self.hidesBottomBarWhenPushed = true
             let web = CommonWebView(url: "http://www.xvqchinese.com/dsv2/user_manual/?os=ios&lang=\(Lang("lang"))", title: Lang("说明书"), scalesPage: false)
+            web.pageZoom = 1.0
             self.navigationController?.pushViewController(web, animated: true)
             break
             
         case 82: // 学院
             self.hidesBottomBarWhenPushed = true
             let web = CommonWebView(url: "http://www.xvqchinese.com/", title: Lang("学校"), scalesPage: false)
+            web.pageZoom = 1.0
             self.navigationController?.pushViewController(web, animated: true)
             break
             

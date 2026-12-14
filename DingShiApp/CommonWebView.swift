@@ -17,6 +17,8 @@ class CommonWebView: UIViewController, WKNavigationDelegate
     var titleStr: String!
     var activityIndicatorView: UIActivityIndicatorView!
     var scalesPage: Bool = true
+    /// 页面缩放倍数：1.85 = 大字阅读模式（词典/词条页），1.0 = 原样整站页面（学校/说明书）
+    var pageZoom: CGFloat = 1.85
     var hzFlash :HZFlashView!
     var showTimer: Timer?
     
@@ -66,7 +68,7 @@ class CommonWebView: UIViewController, WKNavigationDelegate
         else
         {
             // 词典页字号偏小，统一放大一号（注册/登录页除外）
-            if !(self.url.contains("reg_ios") || self.url.contains("login_ui") || self.url.contains("apple_login"))
+            if self.pageZoom >= 1.5 && !(self.url.contains("reg_ios") || self.url.contains("login_ui") || self.url.contains("apple_login"))
             {
                 let css = "var s=document.createElement('style');s.innerHTML='html,body{font-size:26px !important;line-height:1.5 !important;} body,p,div,span,td,li,dd,dt,section,article,blockquote,h1,h2,h3,h4,h5,font{font-size:26px !important;line-height:1.5 !important;max-width:100% !important;overflow-wrap:break-word !important;word-break:break-word !important;white-space:normal !important;} img{max-width:100% !important;height:auto !important;}';document.head.appendChild(s);"
                 let script = WKUserScript(source: css, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
@@ -109,6 +111,7 @@ class CommonWebView: UIViewController, WKNavigationDelegate
 
     func injectBigFont(_ webView: WKWebView)
     {
+        if self.pageZoom < 1.5 { return }
         if self.url.contains("reg_ios") || self.url.contains("login_ui") || self.url.contains("apple_login") { return }
         webView.evaluateJavaScript(bigFontCSS, completionHandler: nil)
     }
@@ -116,7 +119,7 @@ class CommonWebView: UIViewController, WKNavigationDelegate
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!)
     {
         self.injectBigFont(webView)
-        if #available(iOS 14.0, *) { webView.pageZoom = 1.85 }
+        if #available(iOS 14.0, *) { webView.pageZoom = self.pageZoom }
         self.activityIndicatorView.stopAnimating()
     }
     
