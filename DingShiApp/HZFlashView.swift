@@ -140,7 +140,10 @@ class HZFlashView: UIView
         if (self.currentSKIndex >= ary.count) { self.currentSKIndex = 0 }
         ocUtils.drawWordPath(self.currentWord, Lang("楷体_GB2312_v2"), self.imageView, ary, self.currentSKIndex)
         // 安卓行为：笔画一到就发声，不需要任何开关
-        let sk = ary[self.currentSKIndex].uppercased()
+        // 注意：笔序串可能带 t/b 后缀（5t=该轮廓上半、5b=下半），取笔画编号时要去掉
+        let rawSpec = ary[self.currentSKIndex]
+        let skCore = (rawSpec.hasSuffix("t") || rawSpec.hasSuffix("b")) ? String(rawSpec.dropLast()) : rawSpec
+        let sk = skCore.uppercased()
         // 先按“鼎氏笔画字母”取本笔读音（最准：来源服务器 dict_sk 全量表）
         var tune: String? = nil
         if let letters = ocUtils.skLetters(for: self.currentWord ?? ""),

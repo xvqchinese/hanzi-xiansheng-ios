@@ -250,12 +250,30 @@ extern const char * gSkAry[];
         }
     }
 
-    // 已被整条点亮的轮廓，以及上下两半都点亮的轮廓（这两种都不再需要白描）
+    // 不再需要白描的轮廓：整条点亮的，或者上下两半都已点亮的
     NSMutableArray *fullIdx = [NSMutableArray array];
+    NSMutableArray *tIdx = [NSMutableArray array];
+    NSMutableArray *bIdx = [NSMutableArray array];
     for (NSString *key in doneKeys)
     {
-        NSInteger idx = [[[key componentsSeparatedByString:@"|"] objectAtIndex:0] integerValue];
-        if (![fullIdx containsObject:@(idx)]) [fullIdx addObject:@(idx)];
+        NSArray *kp = [key componentsSeparatedByString:@"|"];
+        NSInteger idx = [[kp objectAtIndex:0] integerValue];
+        if (kp.count < 2)
+        {
+            if (![fullIdx containsObject:@(idx)]) [fullIdx addObject:@(idx)];
+        }
+        else if ([[kp objectAtIndex:1] isEqualToString:@"t"])
+        {
+            if (![tIdx containsObject:@(idx)]) [tIdx addObject:@(idx)];
+        }
+        else
+        {
+            if (![bIdx containsObject:@(idx)]) [bIdx addObject:@(idx)];
+        }
+    }
+    for (NSNumber *n in tIdx)
+    {
+        if ([bIdx containsObject:n] && ![fullIdx containsObject:n]) [fullIdx addObject:n];
     }
 
     // 全部轮廓：白色细线（被整条点亮、或上下两半都点亮的轮廓跳过）
