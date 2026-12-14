@@ -192,6 +192,14 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // 三分法：查一查是底部左 tab 的根页，必须保证底部 tab 栏可见，否则退不出去
+        self.hidesBottomBarWhenPushed = false
+        self.tabBarController?.tabBar.isHidden = false
+        // 兜底：保证左上角「返回」按钮始终存在（三分法后可能被其它入口覆盖）
+        if self.backBtn != nil
+        {
+            self.navigationItem.setLeftBarButtonItems([self.backBtn], animated: false)
+        }
         self.searchBar.isHidden = false
         if self.cancelBtn.superview != nil
         {
@@ -247,7 +255,7 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
     @objc func onMeInfoBtn()
     {
         self.searchBar.isHidden = true
-        self.hidesBottomBarWhenPushed = true
+        self.tabBarController?.tabBar.isHidden = true
         self.navigationController?.pushViewController(UserInfoViewController(), animated: true)
     }
     
@@ -413,11 +421,15 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
         if let nav = self.navigationController, nav.viewControllers.count > 1
         {
             nav.popViewController(animated: true)
+            return
         }
-        else
+        // 三分法：查一查是底部左 tab 的根页，没有上一页可退，返回即回中间的「拆一拆」
+        if let tb = self.tabBarController, tb.selectedIndex != 1
         {
-            self.dismiss(animated: true, completion: nil)
+            tb.selectedIndex = 1
+            return
         }
+        self.dismiss(animated: true, completion: nil)
     }
 
     func applyFontTo(_ webView: WKWebView)
@@ -448,7 +460,7 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
         {
             self.activityIndicatorView.stopAnimating()
             self.searchBar.isHidden = true
-            self.hidesBottomBarWhenPushed = true
+            self.tabBarController?.tabBar.isHidden = true
             self.cancelBtn.isHidden = true
             
             if let urlStr = navigationAction.request.url?.absoluteString
@@ -586,7 +598,7 @@ class DictRootController: UIViewController, UISearchBarDelegate, WKNavigationDel
     {
         self.activityIndicatorView.stopAnimating()
         self.searchBar.isHidden = true
-        self.hidesBottomBarWhenPushed = true
+        self.tabBarController?.tabBar.isHidden = true
         self.cancelBtn.isHidden = true
 
         let key = escape(self.searchBar.text!)
