@@ -1942,17 +1942,29 @@ class EngineService
 
         IMEngine.dwimeExit()
 
-        if page == KbPage.M_Chn, let db = self.loadBundleDB("py.data"), let lp = LocalPinyin(data: db)
+        if page == KbPage.M_Chn
         {
-            self.localPY = lp
-            lp.loadLearned()
-            self.mDbMain = db
-            self.lastInitCode = EST.SMR_OK
-            self.lastDbLen = db.count
-            self.isReady = true
-            self.kbDiagLog("[LOCAL] 本地拼音索引就绪 len=\(db.count) 条目=\(lp.candCountSign)")
-            self.kbProbePinyin()
-            return true
+            if let db = self.loadBundleDB("py.data"), let lp = LocalPinyin(data: db)
+            {
+                self.localPY = lp
+                lp.loadLearned()
+                self.mDbMain = db
+                self.lastInitCode = EST.SMR_OK
+                self.lastDbLen = db.count
+                self.isReady = true
+                self.kbDiagLog("[LOCAL] 本地拼音索引就绪 len=\(db.count) 条目=\(lp.candCountSign)")
+                self.kbProbePinyin()
+                return true
+            }
+            // 本地索引不可用时直接停用，绝不退回 C 引擎：
+            // 引擎读带 PYIMBIN1 追加段的 py.data 会在单字搜索里空指针崩溃
+            self.localPY = nil
+            self.isReady = false
+            self.mDbMain = nil
+            self.lastInitCode = -2
+            self.lastDbLen = 0
+            self.kbDiagLog("[LOCAL] py.data 本地索引不可用，拼音页已停用（不退回引擎）")
+            return false
         }
         if page == KbPage.M_SK9, let db = self.loadBundleDB("sk.data"), let lp = LocalPinyin(data: db, marker: "SKIMBIN1", strokeMode: true)
         {
@@ -2165,6 +2177,11 @@ class EngineService
            self.mMode == EST.IM_STROKE ||
            self.mMode == EST.IM_LATIN
         {
+            // 引擎未初始化成功时绝不送键：否则会在拼音单字搜索里空指针崩溃（SIGSEGV at 0x0）
+            guard self.localPY == nil, self.lastInitCode == EST.SMR_OK else {
+                MyLog("[KEY] 引擎未初始化成功(code=\(self.lastInitCode))，忽略按键 key=\(key)")
+                return EST.SMR_Ignored
+            }
             self.kbDiagLog("[KEY] before key=\(key) param=\(param)")
             let r = IMEngine.dwimeProcessKey(key, EST.SPKT_Down, param)
             self.kbDiagLog("[KEY] after key=\(key) ret=\(r) count=\(IMEngine.dwimeCount())")
@@ -2181,6 +2198,7 @@ class EngineService
             self.mMode == EST.IM_STROKE ||
             self.mMode == EST.IM_LATIN
         {
+            guard self.localPY == nil, self.lastInitCode == EST.SMR_OK else { return EST.SMR_Ignored }
             return IMEngine.dwimeProcessKeys(keys, Int32(keys.count), param)
         }
         
