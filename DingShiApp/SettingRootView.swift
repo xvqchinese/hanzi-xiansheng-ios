@@ -9,6 +9,12 @@
 import UIKit
 import StoreKit
 
+/// 个人中心等新增文案的双语开关：中文系统显示中文，其余显示英文
+func PC(_ zh: String, _ en: String) -> String
+{
+    return (Locale.preferredLanguages.first ?? "").hasPrefix("zh") ? zh : en
+}
+
 class SettingRootController: UITableViewController, UMSocialUIDelegate {
     
     let titles = [
@@ -108,8 +114,8 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         {
         case 100:
             let n = KeychainLogin.name()
-            let who = (KeychainLogin.isDone() && !n.isEmpty) ? n : (KeychainLogin.isDone() ? "游客（未登录）" : "未登录")
-            return "👤 个人中心：" + who + " · 已解锁 " + String(L1Store.unlockedChars()) + " 字"
+            let who = (KeychainLogin.isDone() && !n.isEmpty) ? n : (KeychainLogin.isDone() ? PC("游客（未登录）", "Guest") : PC("未登录", "Not signed in"))
+            return PC("👤 个人中心：", "👤 Account: ") + who + PC(" · 已解锁 ", " · ") + String(L1Store.unlockedChars()) + PC(" 字", " characters unlocked")
         default:
             return t[1]
         }
@@ -124,7 +130,7 @@ class SettingRootController: UITableViewController, UMSocialUIDelegate {
         cell.textLabel?.numberOfLines = 0
         if indexPath.section == 0
         {
-            cell.textLabel?.text = self.rowText(["100", "👤 个人中心"])
+            cell.textLabel?.text = self.rowText(["100", PC("👤 个人中心", "👤 Account")])
             cell.tag = 100
         }
         else
@@ -438,7 +444,7 @@ class PersonalCenterView: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(white: 0.95, alpha: 1)
-        self.title = "个人中心"
+        self.title = PC("个人中心", "Account")
         scroll.frame = view.bounds
         scroll.alwaysBounceVertical = true
         scroll.backgroundColor = UIColor(white: 0.95, alpha: 1)
@@ -472,19 +478,19 @@ class PersonalCenterView: UIViewController {
         let acc = card(y, height: 132)
         let name = KeychainLogin.name()
         let logged = KeychainLogin.isDone() && !name.isEmpty
-        let shown = logged ? name : (KeychainLogin.isDone() ? "游客（未登录）" : "未登录")
+        let shown = logged ? name : (KeychainLogin.isDone() ? PC("游客（未登录）", "Guest") : PC("未登录", "Not signed in"))
         acc.addSubview(label(shown, CGRect(x: 16, y: 14, width: w - 32, height: 26), 19, true, UIColor(white: 0.1, alpha: 1)))
-        var sub = "未登录 · 学习记录仅存本机"
+        var sub = PC("未登录 · 学习记录仅存本机", "Not signed in · records stay on this device")
         if logged {
             let k = KeychainLogin.kind()
-            let kk = k == "apple" ? "Apple 账号" : (k.isEmpty ? "已登录" : k)
-            sub = kk + " · 学习记录随账号同步"
+            let kk = k == "apple" ? PC("Apple 账号", "Apple account") : (k.isEmpty ? PC("已登录", "Signed in") : k)
+            sub = kk + PC(" · 学习记录随账号同步", " · records sync with account")
         }
         acc.addSubview(label(sub, CGRect(x: 16, y: 42, width: w - 32, height: 20), 13, false, UIColor(white: 0.45, alpha: 1)))
 
         let btnLogin = UIButton(type: .system)
         btnLogin.frame = CGRect(x: 16, y: 76, width: (w - 44) / 2, height: 40)
-        btnLogin.setTitle(logged ? "切换账号" : "登录 / 注册", for: .normal)
+        btnLogin.setTitle(logged ? PC("切换账号", "Switch account") : PC("登录 / 注册", "Sign in"), for: .normal)
         btnLogin.setTitleColor(UIColor.white, for: .normal)
         btnLogin.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .medium)
         btnLogin.backgroundColor = UIColor(red: 0.10, green: 0.45, blue: 0.90, alpha: 1)
@@ -494,7 +500,7 @@ class PersonalCenterView: UIViewController {
 
         let btnOut = UIButton(type: .system)
         btnOut.frame = CGRect(x: 28 + (w - 44) / 2, y: 76, width: (w - 44) / 2, height: 40)
-        btnOut.setTitle("退出登录", for: .normal)
+        btnOut.setTitle(PC("退出登录", "Sign out"), for: .normal)
         btnOut.setTitleColor(UIColor(white: 0.3, alpha: 1), for: .normal)
         btnOut.titleLabel?.font = UIFont.systemFont(ofSize: 15)
         btnOut.layer.cornerRadius = 8
@@ -513,18 +519,19 @@ class PersonalCenterView: UIViewController {
         let paid = lv.filter { $0 > 1 }
         let payH: CGFloat = 96 + CGFloat(L1Levels.all.count) * 30
         let pay = card(y, height: payH)
-        pay.addSubview(label("付费情况", CGRect(x: 16, y: 12, width: w - 32, height: 22), 16, true, UIColor(white: 0.1, alpha: 1)))
-        let head = paid.isEmpty ? "尚未解锁付费课程，当前可用 300 字（A 级免费体验）"
-            : "已解锁 \(paid.count) 个级别，累计可用 \(chars) 字"
+        pay.addSubview(label(PC("付费情况", "Purchases"), CGRect(x: 16, y: 12, width: w - 32, height: 22), 16, true, UIColor(white: 0.1, alpha: 1)))
+        let head = paid.isEmpty ? PC("尚未解锁付费课程，当前可用 300 字（A 级免费体验）", "No paid level yet · 300 characters free (Level A)")
+            : PC("已解锁 \(paid.count) 个级别，累计可用 \(chars) 字", "\(paid.count) level(s) unlocked · \(chars) characters")
         pay.addSubview(label(head, CGRect(x: 16, y: 38, width: w - 32, height: 40), 13, false, UIColor(white: 0.35, alpha: 1)))
 
         var ry: CGFloat = 84
+        let gap = PC("　", "  ")
         for l in L1Levels.all {
             let locked = !L1Store.isUnlocked(l.level)
-            let price: String = l.level == 1 ? "免费体验" : ("¥" + String(PersonalCenterView.prices[l.level] ?? 0))
-            let mark = locked ? "未解锁" : "已解锁"
+            let price: String = l.level == 1 ? PC("免费体验", "Free") : ("¥" + String(PersonalCenterView.prices[l.level] ?? 0))
+            let mark = locked ? PC("未解锁", "Locked") : PC("已解锁", "Unlocked")
             let color = locked ? UIColor(white: 0.6, alpha: 1) : UIColor(red: 0.10, green: 0.50, blue: 0.25, alpha: 1)
-            pay.addSubview(label(l.name + "　" + "\(l.charsTotal)" + " 字　" + price,
+            pay.addSubview(label(l.name + gap + "\(l.charsTotal)" + PC(" 字　", " chars · ") + price,
                                 CGRect(x: 16, y: ry, width: w - 120, height: 22), 14, false, UIColor(white: 0.2, alpha: 1)))
             let m = label(mark, CGRect(x: w - 92, y: ry, width: 76, height: 22), 13, false, color)
             m.textAlignment = .right
@@ -538,7 +545,7 @@ class PersonalCenterView: UIViewController {
         let box = card(y, height: 96)
         let r = UIButton(type: .system)
         r.frame = CGRect(x: 16, y: 12, width: w - 32, height: 42)
-        r.setTitle("恢复购买", for: .normal)
+        r.setTitle(PC("恢复购买", "Restore purchases"), for: .normal)
         r.setTitleColor(UIColor(white: 0.15, alpha: 1), for: .normal)
         r.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .medium)
         r.layer.cornerRadius = 8
@@ -546,7 +553,7 @@ class PersonalCenterView: UIViewController {
         r.layer.borderColor = UIColor(white: 0.85, alpha: 1).cgColor
         r.addTarget(self, action: #selector(onRestore), for: .touchUpInside)
         box.addSubview(r)
-        let t = label("换手机或重装后，点此把 Apple ID 已购买的级别恢复回来。",
+        let t = label(PC("换手机或重装后，点此把 Apple ID 已购买的级别恢复回来。", "New device or reinstall? Tap to restore levels bought with your Apple ID."),
                       CGRect(x: 16, y: 60, width: w - 32, height: 32), 12, false, UIColor(white: 0.5, alpha: 1))
         box.addSubview(t)
         self.tipLabel = t
@@ -558,11 +565,11 @@ class PersonalCenterView: UIViewController {
         let showN = min(words.count, 40)
         let wordH = 74 + CGFloat(showN) * 40 + (words.count > showN ? 44 : 4)
         let wc = card(y, height: wordH)
-        wc.addSubview(label("⌨️ 键盘学到的词组（" + String(words.count) + "）",
+        wc.addSubview(label(PC("⌨️ 键盘学到的词组（", "⌨️ Words learned from keyboard (") + String(words.count) + ")",
                             CGRect(x: 16, y: 12, width: w - 32, height: 22), 16, true, UIColor(white: 0.1, alpha: 1)))
         let wsub = words.isEmpty
-            ? "还没有学到新词组。用拼音连续打同一个词几次，键盘会自动记住。"
-            : "点右侧「删除」可去掉单条；需要批量管理点最下面一行。"
+            ? PC("还没有学到新词组。用拼音连续打同一个词几次，键盘会自动记住。", "Nothing learned yet. Type the same word a few times in Pinyin and the keyboard remembers it.")
+            : PC("点右侧「删除」可去掉单条；需要批量管理点最下面一行。", "Tap Delete to remove one item, or use the manage page below.")
         wc.addSubview(label(wsub, CGRect(x: 16, y: 38, width: w - 32, height: 30), 12, false, UIColor(white: 0.5, alpha: 1)))
 
         var wy: CGFloat = 74
@@ -571,7 +578,7 @@ class PersonalCenterView: UIViewController {
             wc.addSubview(label(word, CGRect(x: 16, y: wy, width: w - 100, height: 34), 15, false, UIColor(white: 0.2, alpha: 1)))
             let del = UIButton(type: .system)
             del.frame = CGRect(x: w - 88, y: wy + 2, width: 76, height: 30)
-            del.setTitle("删除", for: .normal)
+            del.setTitle(PC("删除", "Delete"), for: .normal)
             del.setTitleColor(UIColor(red: 0.80, green: 0.20, blue: 0.15, alpha: 1), for: .normal)
             del.titleLabel?.font = UIFont.systemFont(ofSize: 14)
             del.tag = 1000 + i
@@ -582,7 +589,7 @@ class PersonalCenterView: UIViewController {
         if words.count > showN {
             let more = UIButton(type: .system)
             more.frame = CGRect(x: 16, y: wy, width: w - 32, height: 40)
-            more.setTitle("还有 " + String(words.count - showN) + " 个，去管理页处理", for: .normal)
+            more.setTitle(PC("还有 " + String(words.count - showN) + " 个，去管理页处理", String(words.count - showN) + " more · open manage page"), for: .normal)
             more.setTitleColor(UIColor(red: 0.10, green: 0.45, blue: 0.90, alpha: 1), for: .normal)
             more.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
             more.addTarget(self, action: #selector(onManageWords), for: .touchUpInside)
@@ -653,7 +660,7 @@ class PersonalCenterView: UIViewController {
         vc.onDone = { [weak self] in
             self?.regNav?.dismiss(animated: true, completion: { self?.rebuild() })
         }
-        vc.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "返回", style: .plain, target: self, action: #selector(closeReg))
+        vc.navigationItem.leftBarButtonItem = UIBarButtonItem(title: PC("返回", "Back"), style: .plain, target: self, action: #selector(closeReg))
         let nav = UINavigationController(rootViewController: vc)
         nav.navigationBar.barTintColor = UIColor.white
         nav.navigationBar.tintColor = UIColor.black
@@ -670,9 +677,9 @@ class PersonalCenterView: UIViewController {
         if !KeychainLogin.isDone() {
             return
         }
-        let a = UIAlertController(title: "退出登录", message: "确定退出当前账号？本机学习记录不受影响。", preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "取消", style: .cancel, handler: nil))
-        a.addAction(UIAlertAction(title: "退出", style: .destructive, handler: { _ in
+        let a = UIAlertController(title: PC("退出登录", "Sign out"), message: PC("确定退出当前账号？本机学习记录不受影响。", "Sign out? Records on this device are kept."), preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: PC("取消", "Cancel"), style: .cancel, handler: nil))
+        a.addAction(UIAlertAction(title: PC("退出", "Sign out"), style: .destructive, handler: { _ in
             KeychainLogin.clear()
             DispatchQueue.main.async { self.rebuild() }
         }))
@@ -681,7 +688,7 @@ class PersonalCenterView: UIViewController {
 
     @objc func onRestore() {
         if #available(iOS 15.0, *) {
-            tipLabel.text = "正在与 App Store 同步…"
+            tipLabel.text = PC("正在与 App Store 同步…", "Syncing with the App Store…")
             Task { @MainActor in
                 try? await AppStore.sync()
                 var ids = Set<String>()
@@ -692,10 +699,10 @@ class PersonalCenterView: UIViewController {
                     L1Store.unlock(l.level)
                 }
                 self.rebuild()
-                self.tipLabel.text = "同步完成：当前已解锁 \(L1Store.unlockedChars()) 字。"
+                self.tipLabel.text = PC("同步完成：当前已解锁 \(L1Store.unlockedChars()) 字。", "Done · \(L1Store.unlockedChars()) characters unlocked.")
             }
         } else {
-            tipLabel.text = "当前系统版本不支持恢复购买，请升级 iOS。"
+            tipLabel.text = PC("当前系统版本不支持恢复购买，请升级 iOS。", "Restore requires a newer iOS version.")
         }
     }
 }
