@@ -608,6 +608,10 @@ enum GData {
 		"蜜|14|DDZDZDPDSZHSHD|miq|miq|mì|2,1,14,4,13,3,11,12,5,6,7,8,9,10|蜂蜜、甜蜜|honey; sweet|蜂蜜 甜蜜|1",
 		"绵|11|ZZHPSZHHSZS|mianx|mianx|mián|1,11,7,2,8,3,4,5,6,10,9|绵延、绵羊|continuous; sheep|绵延 绵羊|1",
 		"勉|9|PZSZHPZZP|mianv|mianv|miǎn|1,2,3,4,8,5,9,7,6|勉强、勉励|to force; to encourage|勉强 勉励|1",
+		"巉|20|SZSPZSZHHZPZPZSZHPZD|chanx|chanx|chán|1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20|巉岩、巉峻|rugged; steep|巉岩 巉峻|1",
+		"瞭|17|SZHHHHPNDPSZHHSPN|liaov|liaov / liaoq|liǎo liào|1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17|瞭望、瞭望台|to look far|瞭望 瞭望台|1",
+		"臜|20|PZHHPHSHPZPHSHPZSZPN|zan|zan|zān|1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20|腌臜|dirty; filthy|腌臜 肮臜|1",
+		"眬|10|SZHHHHPZPN|longx|longx|lóng|1,2,3,4,5,6,7,8,9,10|朦胧|blurred|朦胧 睡眬|1"
     ]
 
     static let all: [L1Char] = raw.map { line in

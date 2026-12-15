@@ -308,6 +308,10 @@ enum IData {
 		"揍|12|HSHHHHPNHHPN|couq|couq / zouq|còu zòu|7,1,8,3,4,5,2,6,9,11,10,12|揍人、挨揍|to hit; to be beaten|揍人 挨揍|1",
 		"卒|8|DHPNPNHS|zux|zux / cuq / cuiq / zuox|zú cù cuì zuó|1,2,3,4,5,6,8,7|士卒、卒年|soldier; to die|士卒 卒年|1",
 		"佐|7|PSHPHSH|zuov|zuov|zuǒ|1,2,4,3,5,6,7|佐料、辅佐|seasoning; to assist|佐料 辅佐|1",
+		"巉|20|SZSPZSZHHZPZPZSZHPZD|chanx|chanx|chán|1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20|巉岩、巉峻|rugged; steep|巉岩 巉峻|1",
+		"瞭|17|SZHHHHPNDPSZHHSPN|liaov|liaov / liaoq|liǎo liào|1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17|瞭望、瞭望台|to look far|瞭望 瞭望台|1",
+		"臜|20|PZHHPHSHPZPHSHPZSZPN|zan|zan|zān|1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20|腌臜|dirty; filthy|腌臜 肮臜|1",
+		"眬|10|SZHHHHPZPN|longx|longx|lóng|1,2,3,4,5,6,7,8,9,10|朦胧|blurred|朦胧 睡眬|1"
     ]
 
     static let all: [L1Char] = raw.map { line in
