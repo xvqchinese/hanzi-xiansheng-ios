@@ -587,7 +587,7 @@ enum GData {
 		"氓|8|DHZZHZHZ|mengx|mengx / mangx|méng máng|7,5,6,2,3,1,4,8|流氓、群氓|rogue|流氓 群氓|1",
 		"茫|9|HSSDDHDHZ|mangx|mangx|máng|2,1,9,3,4,5,6,7,8|茫然、茫茫|at a loss; vast|茫然 茫茫|1",
 		"莽|10|HSSHPNDHPS|mangv|mangv|mǎng|1,2,3,4,10,6,9,7,8,5|莽撞、莽原|reckless; grassland|莽撞 莽原|1",
-		"茅|8|HSSZDZSP|maox|maox|máo|6,1,2,7,8,4,3,5|茅草、茅台|thatch; Maotai|茅草 茅台|1",
+		"茅|8|HSSZDZSP|maox|maox|máo|1,2,3,4,5,6,7,8|茅草、茅台|thatch; Maotai|茅草 茅台|1",
 		"髦|14|HSHHHZDPPPPHHZ|maox|maox|máo|2,1,3,4,8,9,10,5,6,7,11,13,14,12|时髦、髦发|fashionable|时髦 髦发|1",
 		"茂|8|HSSHPZPD|maoq|maoq|mào|1,5,7,2,3,6,4,8|茂盛、茂密|lush; dense|茂盛 茂密|1",
 		"玫|8|HHSHPHPN|meix|meix|méi|1,3,2,4,5,6,8,7|玫瑰、玫红|rose|玫瑰 玫红|1",
